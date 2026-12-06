@@ -311,6 +311,50 @@ describe("publishing sync", () => {
     expect(writes(catalog)).toHaveLength(0);
   });
 
+  it("publishes a game record without an IMDb ID", async () => {
+    const gamePage = page({
+      id: "page-game",
+      posterId: "artwork-456",
+      raindropId: "456",
+      title: "Elden Ring",
+    });
+    gamePage.properties["Media Type"] = select("game");
+    gamePage.properties["Library Names"] = multiSelect(["Games"]);
+    gamePage.properties["IMDb ID"] = richText("");
+    gamePage.properties["TMDB ID"] = richText("3498");
+    gamePage.properties.Slug = richText("elden-ring-2022");
+
+    const { summary, catalog } = await run({
+      pages: [gamePage],
+      jobs: [
+        job({
+          posterId: "artwork-456",
+          raindropId: "456",
+          mediaType: "game",
+          provider: "rawg",
+          tmdbId: 3498,
+          imdbId: null,
+          libraryName: "Games",
+        }),
+      ],
+    });
+
+    expect(summary.counts.firestoreRecordsCreated).toBe(1);
+    expect(summary.counts.needsReview).toBe(0);
+    const doc = await catalog.get("artwork-456");
+    expect(doc?.data.mediaType).toBe("game");
+    expect(doc?.data.tmdbId).toBe("3498");
+  });
+
+  it("still requires an IMDb ID for movies", async () => {
+    const noImdb = page();
+    noImdb.properties["IMDb ID"] = richText("");
+    const { summary, catalog } = await run({ pages: [noImdb], jobs: [job()] });
+
+    expect(summary.counts.needsReview).toBe(1);
+    expect(writes(catalog)).toHaveLength(0);
+  });
+
   it("keeps going after one record fails and recovers on the next run", async () => {
     const broken = page({ id: "page-broken", posterId: "artwork-111" });
     delete broken.properties.Year;

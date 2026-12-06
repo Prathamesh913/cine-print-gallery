@@ -18,7 +18,7 @@ export type ParseResult =
   | { ok: true; draft: CinePrintDraft }
   | { ok: false; errors: ValidationError[] };
 
-const MEDIA_TAG_PATTERN = /^(movie|show):(.*)$/i;
+const MEDIA_TAG_PATTERN = /^(movie|show|game):(.*)$/i;
 const ARTIST_TAG_PATTERN = /^artist:(.*)$/i;
 const YEAR_PATTERN = /^\d{4}$/;
 const RAINDROP_FILE_URL = "https://api.raindrop.io/v2/raindrop";
@@ -52,7 +52,7 @@ export function parseBookmark(bookmark: RaindropBookmark): ParseResult {
   const errors: ValidationError[] = [];
   const tags = Array.isArray(bookmark.tags) ? bookmark.tags.map(normalizeWhitespace) : [];
 
-  let mediaType: "movie" | "show" | undefined;
+  let mediaType: "movie" | "show" | "game" | undefined;
   let title: string | undefined;
   let year: number | undefined;
   let hasInvalidYear = false;
@@ -62,7 +62,7 @@ export function parseBookmark(bookmark: RaindropBookmark): ParseResult {
     const mediaMatch = MEDIA_TAG_PATTERN.exec(tag);
 
     if (mediaMatch && mediaType === undefined) {
-      mediaType = mediaMatch[1].toLowerCase() as "movie" | "show";
+      mediaType = mediaMatch[1].toLowerCase() as "movie" | "show" | "game";
       const parts = mediaMatch[2].split("|").map(normalizeWhitespace);
 
       title = parts[0];
@@ -97,7 +97,7 @@ export function parseBookmark(bookmark: RaindropBookmark): ParseResult {
   }
 
   if (mediaType === undefined) {
-    errors.push({ field: "mediaType", message: "movie or show tag is missing" });
+    errors.push({ field: "mediaType", message: "movie, show or game tag is missing" });
   }
 
   if (!title) {

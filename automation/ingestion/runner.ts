@@ -308,17 +308,23 @@ export async function runIngestion(
         previousJob.year === candidate.draft.year &&
         previousJob.mediaType === candidate.draft.mediaType;
 
-      if (job.tmdbId && job.imdbId && job.slug && sameEnrichmentInput) {
+      if (job.tmdbId && job.slug && sameEnrichmentInput) {
         enriched = {
           ...candidate.draft,
           status: "enriched",
           tmdb: {
             id: job.tmdbId,
-            imdbId: job.imdbId,
+            imdbId: job.imdbId ?? "",
             genres: job.genres,
             slug: job.slug,
             libraryName:
-              job.libraryName ?? (candidate.draft.mediaType === "show" ? "TV Shows" : "Movies"),
+              job.libraryName ??
+              (candidate.draft.mediaType === "show"
+                ? "TV Shows"
+                : candidate.draft.mediaType === "game"
+                  ? "Games"
+                  : "Movies"),
+            provider: job.provider ?? (candidate.draft.mediaType === "game" ? "rawg" : "tmdb"),
           },
         };
       } else {
@@ -349,7 +355,7 @@ export async function runIngestion(
       }
 
       if (enriched.status === "failed" || !enriched.tmdb) {
-        throw new Error(enriched.reason ?? "TMDB enrichment failed");
+        throw new Error(enriched.reason ?? "Enrichment failed");
       }
 
       counts.tmdbMatches += 1;
@@ -358,7 +364,8 @@ export async function runIngestion(
         "enriching",
         {
           tmdbId: enriched.tmdb.id,
-          imdbId: enriched.tmdb.imdbId,
+          imdbId: enriched.tmdb.imdbId || null,
+          provider: enriched.tmdb.provider ?? (candidate.draft.mediaType === "game" ? "rawg" : "tmdb"),
           slug: enriched.tmdb.slug,
           genres: enriched.tmdb.genres,
           libraryName: enriched.tmdb.libraryName,

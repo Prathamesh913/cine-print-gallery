@@ -7,7 +7,14 @@ export interface TMDBMetadata {
   imdbId: string;
   genres: string[];
   slug: string;
-  libraryName: "Movies" | "TV Shows";
+  libraryName: "Movies" | "TV Shows" | "Games";
+  /**
+   * Which provider produced this record. Movies/shows come from TMDB;
+   * games come from RAWG and store the RAWG id in `id` (the Notion
+   * "TMDB ID" property is reused as the external-provider ID column).
+   * Games have no IMDb ID, so `imdbId` is "" for them.
+   */
+  provider?: "tmdb" | "rawg";
 }
 
 export type EnrichmentStatus = "parsed" | "enriched" | "needs_review" | "failed";

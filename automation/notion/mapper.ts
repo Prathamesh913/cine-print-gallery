@@ -20,6 +20,11 @@ export type EnrichedDraftWithTmdb = EnrichedDraft & {
   tmdb: NonNullable<EnrichedDraft["tmdb"]>;
 };
 
+/**
+ * `tmdb` carries the enrichment metadata for every media type: TMDB data
+ * for movies/shows, RAWG data (RAWG id in `id`, "" IMDb ID) for games.
+ */
+
 interface FieldMapping {
   property: string;
   build: (draft: EnrichedDraftWithTmdb) => unknown;
@@ -110,16 +115,16 @@ const FIELD_MAPPINGS: FieldMapping[] = [
 ];
 
 function activeMappings(draft: EnrichedDraft): FieldMapping[] {
-  const enriched = requireTmdb(draft);
+  const enriched = requireEnrichment(draft);
   return FIELD_MAPPINGS.filter((mapping) => {
     if (mapping.requires === "posterId") return Boolean(enriched.posterId);
     return true;
   });
 }
 
-function requireTmdb(draft: EnrichedDraft): EnrichedDraftWithTmdb {
+function requireEnrichment(draft: EnrichedDraft): EnrichedDraftWithTmdb {
   if (!draft.tmdb) {
-    throw new Error(`Draft has no TMDB metadata: ${draft.title}`);
+    throw new Error(`Draft has no enrichment metadata: ${draft.title}`);
   }
   return draft as EnrichedDraftWithTmdb;
 }
@@ -127,7 +132,7 @@ function requireTmdb(draft: EnrichedDraft): EnrichedDraftWithTmdb {
 export const MAPPED_PROPERTIES = FIELD_MAPPINGS.map((mapping) => mapping.property);
 
 export function buildCreateProperties(draft: EnrichedDraft) {
-  const enriched = requireTmdb(draft);
+  const enriched = requireEnrichment(draft);
   const properties: Record<string, unknown> = {};
 
   for (const mapping of activeMappings(enriched)) {
@@ -148,7 +153,7 @@ export function buildUpdateProperties(draft: EnrichedDraft) {
 export function mappedPropertyValue(draft: EnrichedDraft, property: string): unknown {
   const mapping = FIELD_MAPPINGS.find((candidate) => candidate.property === property);
 
-  return mapping ? mapping.value(requireTmdb(draft)) : null;
+  return mapping ? mapping.value(requireEnrichment(draft)) : null;
 }
 
 export function propertyToValue(prop: unknown): string | number | string[] | null {

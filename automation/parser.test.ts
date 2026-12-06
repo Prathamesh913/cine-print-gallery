@@ -169,13 +169,24 @@ describe("tag parsing", () => {
     expect(result.errors).toEqual([{ field: "year", message: 'Year "201x" is not a valid year' }]);
   });
 
-  it("reports an error when no movie or show tag exists", () => {
+  it("reports an error when no movie, show or game tag exists", () => {
     const result = parseBookmark({ ...baseBookmark, tags: ["artist:E"] });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.errors).toContainEqual({
       field: "mediaType",
-      message: "movie or show tag is missing",
+      message: "movie, show or game tag is missing",
     });
+  });
+
+  it("parses game tags", () => {
+    const draft = expectDraft({
+      ...baseBookmark,
+      tags: ["game:Elden Ring|2022", "artist:FromSoftware"],
+    });
+    expect(draft.title).toBe("Elden Ring");
+    expect(draft.year).toBe(2022);
+    expect(draft.mediaType).toBe("game");
+    expect(draft.artists).toEqual(["FromSoftware"]);
   });
 });

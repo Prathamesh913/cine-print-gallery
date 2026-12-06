@@ -8,8 +8,10 @@ export function slugifyTitle(title: string, year: number): string {
   return `${slug}-${year}`;
 }
 
-export function libraryNameFor(mediaType: MediaType): "Movies" | "TV Shows" {
-  return mediaType === "movie" ? "Movies" : "TV Shows";
+export function libraryNameFor(mediaType: MediaType): "Movies" | "TV Shows" | "Games" {
+  if (mediaType === "show") return "TV Shows";
+  if (mediaType === "game") return "Games";
+  return "Movies";
 }
 
 export interface MapMetadataInput {
@@ -19,6 +21,7 @@ export interface MapMetadataInput {
   tmdbId: number;
   imdbId: string;
   genres: string[];
+  provider?: "tmdb" | "rawg";
 }
 
 export function mapToMetadata(input: MapMetadataInput): TMDBMetadata {
@@ -28,5 +31,6 @@ export function mapToMetadata(input: MapMetadataInput): TMDBMetadata {
     genres: input.genres,
     slug: slugifyTitle(input.draftTitle, input.draftYear),
     libraryName: libraryNameFor(input.mediaType),
+    provider: input.provider ?? "tmdb",
   };
 }

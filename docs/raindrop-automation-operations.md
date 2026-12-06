@@ -76,7 +76,8 @@ Set in **Settings → Secrets and variables → Actions → Secrets**:
 | Secret                          | Used by   | Purpose                     |
 | ------------------------------- | --------- | --------------------------- |
 | `RAINDROP_ACCESS_TOKEN`         | ingestion | Raindrop API bearer token   |
-| `TMDB_API_KEY`                  | ingestion | TMDB v3 API key             |
+| `TMDB_API_KEY`                  | ingestion | TMDB v3 API key (movies/shows) |
+| `RAWG_API_KEY`                  | ingestion | RAWG API key (games; optional until the first `game:` bookmark) |
 | `NOTION_KEY`                    | both      | Notion integration token    |
 | `R2_ACCOUNT_ID`                 | ingestion | Cloudflare account ID       |
 | `R2_ACCESS_KEY_ID`              | ingestion | R2 access key               |
@@ -245,7 +246,7 @@ npx tsx automation/ingestion/cli.ts \
 - `FIREBASE_SERVICE_ACCOUNT_JSON`
 - the complete R2 credential set (ingestion)
 - `NOTION_KEY`, `NOTION_DATABASE_ID`
-- `RAINDROP_ACCESS_TOKEN`, `RAINDROP_COLLECTION_ID`, `TMDB_API_KEY` (ingestion)
+- `RAINDROP_ACCESS_TOKEN`, `RAINDROP_COLLECTION_ID`, `TMDB_API_KEY` (ingestion; plus `RAWG_API_KEY` once `game:` bookmarks exist)
 
 Apply runs exit `1` when any record failed, after writing the summary.
 

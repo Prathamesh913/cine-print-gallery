@@ -8,7 +8,7 @@ export interface TMDBCache {
 }
 
 export function buildCacheKey(mediaType: MediaType, title: string, year: number): string {
-  const prefix = mediaType === "movie" ? "movie" : "show";
+  const prefix = mediaType === "movie" ? "movie" : mediaType === "show" ? "show" : "game";
   return `${prefix}:${title.trim()}|${year}`;
 }
 

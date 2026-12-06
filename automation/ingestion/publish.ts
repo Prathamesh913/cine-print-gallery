@@ -322,13 +322,18 @@ export function missingRequiredMetadata(data: Record<string, unknown>): string |
   if (typeof data.year !== "number" || !Number.isFinite(data.year) || data.year <= 0) {
     return "Missing or invalid year";
   }
-  if (data.mediaType !== "movie" && data.mediaType !== "show") return "Missing media type";
+  if (data.mediaType !== "movie" && data.mediaType !== "show" && data.mediaType !== "game") {
+    return "Missing media type";
+  }
   if (!isHttpsUrl(data.image)) return "Missing or invalid image URL";
   if (!presentString(data.artist)) return "Missing artist";
   if (!presentArray(data.genre)) return "Missing genre";
   if (!presentArray(data.libraryNames)) return "Missing library";
+  // `tmdbId` holds the external provider ID: the TMDB id for movies/shows,
+  // the RAWG id for games (the Notion "TMDB ID" property is reused).
   if (!presentString(data.tmdbId)) return "Missing TMDB ID";
-  if (!presentString(data.imdbId)) return "Missing IMDb ID";
+  // Games have no IMDb ID.
+  if (data.mediaType !== "game" && !presentString(data.imdbId)) return "Missing IMDb ID";
   return null;
 }
 

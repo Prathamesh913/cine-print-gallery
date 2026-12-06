@@ -41,6 +41,9 @@ import { InMemoryPosterCatalog, type PosterCatalog } from "./poster-catalog";
 import { FirestorePosterCatalog, initFirestore } from "./firestore-adapters";
 import { readOnlyJobStore, readOnlyPosterCatalog, readOnlyRunStore } from "./read-only";
 import { TMDBEnrichmentService } from "../tmdb/service";
+import { RAWGEnrichmentService } from "../rawg/service";
+import type { CinePrintDraft } from "../shared/cineprint-draft";
+import type { EnrichedDraft } from "../tmdb/types";
 import type { ExecutionSummary, RunRecord } from "./types";
 
 type Mode = "ingest" | "publish" | "all";
@@ -248,6 +251,13 @@ async function runIngest(
     timeoutMs: config.tmdb.timeoutMs,
     logger: tmdbLogger(logger),
   });
+  const rawg = config.rawg.apiKey
+    ? new RAWGEnrichmentService({
+        apiKey: config.rawg.apiKey,
+        timeoutMs: config.rawg.timeoutMs,
+        logger: tmdbLogger(logger),
+      })
+    : null;
   const notionClient = new NotionApiClient({
     apiKey: config.notion.apiKey,
     databaseId: config.notion.databaseId,
@@ -277,8 +287,24 @@ async function runIngest(
 
   const deps: IngestionRunnerDeps = {
     jobStore: runtime.jobStore,
-    enrich: async (draft, job) =>
-      job?.tmdbId ? tmdb.enrichDraftWithTmdbId(draft, job.tmdbId) : tmdb.enrichDraft(draft),
+    enrich: async (draft: CinePrintDraft, job) => {
+      // Games enrich via RAWG; movies/shows via TMDB. The review-decision id
+      // is a TMDB id for movies/shows and a RAWG id for games.
+      const reviewId = job?.tmdbId ?? job?.reviewDecision?.tmdbId ?? null;
+      if (draft.mediaType === "game") {
+        if (!rawg) {
+          return {
+            ...draft,
+            status: "needs_review",
+            reason: "RAWG_API_KEY is not configured",
+          } satisfies EnrichedDraft;
+        }
+        if (reviewId) return rawg.enrichDraftWithRawgId(draft, reviewId);
+        return rawg.enrichDraft(draft);
+      }
+      if (job?.tmdbId) return tmdb.enrichDraftWithTmdbId(draft, job.tmdbId);
+      return tmdb.enrichDraft(draft);
+    },
     download: (url) =>
       downloadSourceImage(url, {
         authToken: config.raindrop.accessToken,

@@ -20,6 +20,11 @@ export interface TmdbConfig {
   timeoutMs: number;
 }
 
+export interface RawgConfig {
+  apiKey: string;
+  timeoutMs: number;
+}
+
 export interface NotionConfig {
   apiKey: string;
   databaseId: string;
@@ -48,6 +53,7 @@ export interface R2Config {
 export interface PipelineConfig {
   raindrop: RaindropConfig;
   tmdb: TmdbConfig;
+  rawg: RawgConfig;
   notion: NotionConfig;
   r2: R2Config | null;
   firebaseServiceAccountJson: string | null;
@@ -129,6 +135,13 @@ export function loadPipelineConfig(
         ? required(env, "TMDB_API_KEY")
         : (optional(env, "TMDB_API_KEY") ?? ""),
       timeoutMs: positiveInt(env, "TMDB_TIMEOUT_MS", 15_000),
+    },
+    rawg: {
+      // Optional until the first `game:` bookmark arrives: game enrichment is
+      // skipped with a needs_review reason when no key is configured, so
+      // existing movie/show deployments keep working without a RAWG key.
+      apiKey: optional(env, "RAWG_API_KEY") ?? "",
+      timeoutMs: positiveInt(env, "RAWG_TIMEOUT_MS", 15_000),
     },
     notion: {
       apiKey: required(env, "NOTION_KEY"),
