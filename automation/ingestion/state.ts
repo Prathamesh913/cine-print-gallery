@@ -91,7 +91,9 @@ export function parseIngestionJob(raw: unknown): IngestionJob | null {
   if (!Number.isInteger(raw.attempts) || (raw.attempts as number) < 0) return null;
   if (typeof raw.title !== "string") return null;
   if (typeof raw.year !== "number") return null;
-  if (raw.mediaType !== "movie" && raw.mediaType !== "show") return null;
+  if (raw.mediaType !== "movie" && raw.mediaType !== "show" && raw.mediaType !== "game") {
+    return null;
+  }
   if (!Array.isArray(raw.artists) || raw.artists.some((artist) => typeof artist !== "string")) {
     return null;
   }
@@ -129,12 +131,17 @@ export function parseIngestionJob(raw: unknown): IngestionJob | null {
     sourceImageSha256: optionalString(raw.sourceImageSha256),
     tmdbId: typeof raw.tmdbId === "number" ? raw.tmdbId : null,
     imdbId: optionalString(raw.imdbId),
+    provider: raw.provider === "tmdb" || raw.provider === "rawg" ? raw.provider : null,
     slug: optionalString(raw.slug),
     genres: Array.isArray(raw.genres)
       ? raw.genres.filter((genre): genre is string => typeof genre === "string")
       : [],
     libraryName:
-      raw.libraryName === "Movies" || raw.libraryName === "TV Shows" ? raw.libraryName : null,
+      raw.libraryName === "Movies" ||
+      raw.libraryName === "TV Shows" ||
+      raw.libraryName === "Games"
+        ? raw.libraryName
+        : null,
     images: raw.images as IngestionJob["images"],
     notionPageId: optionalString(raw.notionPageId),
     notionStatus: optionalString(raw.notionStatus),
@@ -153,7 +160,7 @@ export function createJob(input: {
   raindropUpdatedAt: string | null;
   title: string;
   year: number;
-  mediaType: "movie" | "show";
+  mediaType: "movie" | "show" | "game";
   artists: string[];
   sourceUrl: string;
   sourceImageUrl: string | null;
@@ -180,6 +187,7 @@ export function createJob(input: {
     sourceImageSha256: null,
     tmdbId: null,
     imdbId: null,
+    provider: null,
     slug: null,
     genres: [],
     libraryName: null,

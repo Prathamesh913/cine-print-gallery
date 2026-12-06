@@ -80,7 +80,7 @@ automation/index.ts
         |                     (no sort, no since filter, full collection every run)
         v
 automation/parser.ts
-  parseBookmark()             tags: movie:Title|Year, show:Title|Year, artist:Artist
+  parseBookmark()             tags: movie/show/game:Title|Year, artist:Artist
         |                     image: raindrop file endpoint, file link, image type
         v
 automation/tmdb/service.ts
@@ -208,7 +208,7 @@ because the whole collection is re-processed.
 
 From tags:
 
-- `movie:<Title>|<Year>` or `show:<Title>|<Year>` (first matching tag wins).
+- `movie:<Title>|<Year>`, `show:<Title>|<Year>` or `game:<Title>|<Year>` (first matching tag wins; games enrich via RAWG).
 - `artist:<Name>` (zero or more; at least one is required).
 
 From the bookmark:

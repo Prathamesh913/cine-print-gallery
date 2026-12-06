@@ -34,7 +34,7 @@ describe("bookmark validation", () => {
     const result = validateBookmark(bookmark({ tags: ["artist:Eileen Steinbach"] }));
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.reason).toContain("movie or show tag is missing");
+    expect(result.reason).toContain("movie, show or game tag is missing");
   });
 
   it("rejects a bookmark with a missing year", () => {

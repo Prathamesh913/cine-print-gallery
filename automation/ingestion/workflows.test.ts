@@ -137,7 +137,7 @@ const CALLERS = [
     scheduledGate: "AUTOMATION_INGESTION_ENABLED",
     otherScheduledGate: "AUTOMATION_PUBLISHING_ENABLED",
     maxPages: true,
-    dryRunSecrets: ["NOTION_KEY", "RAINDROP_ACCESS_TOKEN", "TMDB_API_KEY"],
+    dryRunSecrets: ["NOTION_KEY", "RAINDROP_ACCESS_TOKEN", "RAWG_API_KEY", "TMDB_API_KEY"],
     dryRunReadsFirestore: false,
     writeSecrets: [
       "FIREBASE_SERVICE_ACCOUNT_JSON",
@@ -146,6 +146,7 @@ const CALLERS = [
       "R2_ACCOUNT_ID",
       "R2_SECRET_ACCESS_KEY",
       "RAINDROP_ACCESS_TOKEN",
+      "RAWG_API_KEY",
       "TMDB_API_KEY",
     ],
   },

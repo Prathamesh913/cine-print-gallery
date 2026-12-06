@@ -3,6 +3,7 @@ import { parseBookmark } from "./parser";
 import type { RaindropBookmark } from "./parser";
 import type { CinePrintDraft } from "./shared/cineprint-draft";
 import { createTMDBEnrichmentService } from "./tmdb/service";
+import { createRAWGEnrichmentService } from "./rawg/service";
 import type { EnrichedDraft } from "./tmdb/types";
 import { BlobClient } from "./blob/client";
 import { getBlobCredentials } from "./blob/env";
@@ -295,6 +296,7 @@ async function main() {
     }
 
     const enrichmentService = createTMDBEnrichmentService();
+    const rawgService = process.env.RAWG_API_KEY?.trim() ? createRAWGEnrichmentService() : null;
     const imageImporter = new BlobImageImporter(
       new BlobClient(readWriteToken ? { readWriteToken } : { oidcToken, storeId }),
     );
@@ -306,7 +308,12 @@ async function main() {
     let imageFailed = 0;
 
     for (const draft of drafts) {
-      const outcome = await enrichmentService.enrichDraft(draft);
+      const outcome: EnrichedDraft =
+        draft.mediaType === "game"
+          ? rawgService
+            ? await rawgService.enrichDraft(draft)
+            : { ...draft, status: "needs_review", reason: "RAWG_API_KEY is not configured" }
+          : await enrichmentService.enrichDraft(draft);
 
       if (outcome.status === "enriched") {
         tmdbEnriched += 1;

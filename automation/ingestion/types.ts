@@ -51,7 +51,7 @@ export interface IngestionJob {
   raindropUpdatedAt: string | null;
   title: string;
   year: number;
-  mediaType: "movie" | "show";
+  mediaType: "movie" | "show" | "game";
   artists: string[];
   sourceUrl: string;
   /** Never logged. Persisted so a retry does not need the bookmark list. */
@@ -59,15 +59,23 @@ export interface IngestionJob {
   sourceImageSha256: string | null;
   tmdbId: number | null;
   imdbId: string | null;
+  /**
+   * Enrichment provider that produced `tmdbId`. Games are enriched via RAWG
+   * and store the RAWG game id in `tmdbId` (the Notion "TMDB ID" property is
+   * reused as the external-provider ID column); `imdbId` stays null for them.
+   */
+  provider: "tmdb" | "rawg" | null;
   slug: string | null;
   genres: string[];
-  libraryName: "Movies" | "TV Shows" | null;
+  libraryName: "Movies" | "TV Shows" | "Games" | null;
   images: IngestionImageReferences | null;
   notionPageId: string | null;
   notionStatus: string | null;
   /**
-   * Persisted human decision for an ambiguous TMDB match. When present, the
-   * pipeline reuses that TMDB identity instead of re-ranking candidates.
+   * Persisted human decision for an ambiguous enrichment match. When present,
+   * the pipeline reuses that provider identity instead of re-ranking
+   * candidates. `tmdbId` holds the TMDB id for movies/shows and the RAWG id
+   * for games.
    */
   reviewDecision?: {
     posterId: string;

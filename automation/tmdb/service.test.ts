@@ -111,6 +111,7 @@ describe("mapper", () => {
       genres: ["Crime", "Drama", "Comedy"],
       slug: "blackkklansman-2018",
       libraryName: "Movies",
+      provider: "tmdb",
     });
   });
 });
@@ -187,6 +188,7 @@ describe("movie enrichment", () => {
       genres: ["Crime", "Drama", "Comedy"],
       slug: "blackkklansman-2018",
       libraryName: "Movies",
+      provider: "tmdb",
     });
     expect(calls.filter((c) => c.includes("/search/movie"))).toHaveLength(1);
     expect(calls.filter((c) => c.includes("/movie/487558"))).toHaveLength(1);
@@ -239,6 +241,7 @@ describe("TV show enrichment", () => {
       genres: ["Drama"],
       slug: "severance-2022",
       libraryName: "TV Shows",
+      provider: "tmdb",
     });
     expect(calls.filter((c) => c.includes("/search/tv"))).toHaveLength(1);
     expect(calls.filter((c) => c.includes("/tv/95396/external_ids"))).toHaveLength(1);

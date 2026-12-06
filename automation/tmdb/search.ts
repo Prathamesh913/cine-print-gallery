@@ -1,8 +1,12 @@
 import type { TMDBClient, TMDBSearchResult } from "./client";
 import type { CinePrintDraft } from "../shared/cineprint-draft";
 
-export function toTMDbMediaType(mediaType: "movie" | "show"): "movie" | "tv" {
-  return mediaType === "show" ? "tv" : "movie";
+export function toTMDbMediaType(mediaType: "movie" | "show" | "game"): "movie" | "tv" {
+  if (mediaType === "show") return "tv";
+  if (mediaType === "game") {
+    throw new Error('Media type "game" is not supported by TMDB; enrich games via RAWG');
+  }
+  return "movie";
 }
 
 export function normalizeTitle(value: string): string {
