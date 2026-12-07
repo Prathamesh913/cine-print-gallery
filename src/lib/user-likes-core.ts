@@ -58,6 +58,7 @@ export async function toggleUserLikeCore(
 
   if (!snap.exists) {
     await api.setDoc(ref, newUserDoc(api, uid, { likedPostIds: [posterId] }));
+    await adjustPosterLikeCount(api, posterId, 1);
     return { added: true };
   }
 
@@ -68,9 +69,11 @@ export async function toggleUserLikeCore(
 
   if (isLiked) {
     await api.updateDoc(ref, { likedPostIds: api.arrayRemove(posterId) });
+    await adjustPosterLikeCount(api, posterId, -1);
     return { added: false };
   }
   await api.updateDoc(ref, { likedPostIds: api.arrayUnion(posterId) });
+  await adjustPosterLikeCount(api, posterId, 1);
   return { added: true };
 }
 
@@ -123,4 +126,57 @@ export async function mergeLikedPostersCore(
   } else {
     await api.updateDoc(ref, { likedPostIds: merged });
   }
+
+  // Backfill global counts for newly-merged pins (best-effort).
+  const fresh = merged.filter((id) => !existing.includes(id)).slice(0, 200);
+  for (const id of fresh) {
+    await adjustPosterLikeCount(api, id, 1);
+  }
+}
+
+/**
+ * Global like counts for /trending. Stored in public `poster_stats/{id}`
+ * so the trending page never reads private user docs. Best-effort: stats
+ * failures never fail the pin itself.
+ */
+const statsDoc = (api: FirestoreApi, posterId: string) => api.doc("poster_stats", posterId);
+
+async function adjustPosterLikeCount(
+  api: FirestoreApi,
+  posterId: string,
+  delta: 1 | -1,
+): Promise<void> {
+  try {
+    const ref = statsDoc(api, posterId);
+    const snap = await api.getDoc(ref);
+    const current = snap.exists ? Number(snap.data().likeCount || 0) : 0;
+    const next = Math.max(0, (Number.isFinite(current) ? current : 0) + delta);
+    if (!snap.exists) {
+      await api.setDoc(ref, { likeCount: next, updatedAt: api.serverTimestamp() });
+    } else {
+      await api.updateDoc(ref, { likeCount: next, updatedAt: api.serverTimestamp() });
+    }
+  } catch (err) {
+    console.error("Failed to update poster like count:", err);
+  }
+}
+
+/** Batch-read public like counts. Missing docs resolve to 0. */
+export async function getPosterLikeCountsCore(
+  api: FirestoreApi,
+  posterIds: string[],
+): Promise<Record<string, number>> {
+  const ids = [...new Set(posterIds)].slice(0, 200);
+  const entries = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const snap = await api.getDoc(statsDoc(api, id));
+        const n = snap.exists ? Number(snap.data().likeCount || 0) : 0;
+        return [id, Number.isFinite(n) && n > 0 ? n : 0] as const;
+      } catch {
+        return [id, 0] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
 }

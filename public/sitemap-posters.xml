@@ -30,9 +30,9 @@
   </url>
   <url>
     <loc>https://cineprint.click/poster/artwork-1824607248</loc>
-    <lastmod>2026-09-13</lastmod>
+    <lastmod>2026-11-14</lastmod>
     <image:image>
-      <image:loc>https://images.cineprint.click/cineprint/optimized/1824607248.webp</image:loc>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1824607248/04c3c8596c08ca16ecbb62cfe4cec32c6b42262020a0e25a39911a15b3109925-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
     </image:image>
   </url>
   <url>
@@ -100,7 +100,7 @@
   </url>
   <url>
     <loc>https://cineprint.click/poster/artwork-1831541566</loc>
-    <lastmod>2026-09-13</lastmod>
+    <lastmod>2026-11-14</lastmod>
     <image:image>
       <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1831541566/801b3ea3c44191029c21c6e520c30e9bd8560e03360d1c55086eaab41093351d-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
     </image:image>
@@ -110,6 +110,251 @@
     <lastmod>2026-09-13</lastmod>
     <image:image>
       <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1831544424/fe8e0de8fc7bd845492723d4f2ba57162c59889afe63bb4131117830b3b6c286-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1927361675</loc>
+    <lastmod>2026-11-13</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1927361675/7865766a9ebbf330ec01a9ba10a5a548184afc988904c8c96f792574f1c6f104-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928846371</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928846371/f91d47f6dffde36bd4697f743060f51a879053a459c3a8b8f0c189acba8cb946-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928873533</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928873533/421ac8193a980224627353ad4594b0d1724717fd1beeca689b620c04adb9c9d6-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928880672</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928880672/af05d546f6ab945fcdc04b39bff9315bb7d72c690b66cc424dd065aef7fef328-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928882156</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928882156/27f09cce36fe37d60e80e7fc7bbeae11850456e74c574ea5e83f3ecbc4f8a487-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928882855</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928882855/76063be150aee1538cc343ae5bc4849624e5551fd03910f625331e21ea0c9368-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928889348</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928889348/ac1aaec0f62acb7181e9b8a6f5e6872e1cc8ae6280114f05e3311f1e0c0176b2-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928889976</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928889976/4fcd1331bd73919526024c06e650053fdfb765d98781f6c6d40b8770b0d1e2a2-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928890478</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928890478/c5d114843c064061f5e541471b254acade3db808cbb30a9b697ca9a7d0f59396-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928895954</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928895954/88a28d732123040b503e2a73012d849a6d82fd1e18c1eb6073d4e8898c790f1c-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928901413</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928901413/1232ad4c2f2f486824b2f635bc8ea8520a42d1652c455246324c434eab537a0d-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928904183</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928904183/522f39bcff160d82b03be86625e42b15aa71cf153464d9da9614e334cdcb0bee-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928904594</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928904594/5b9201a98875e9988c9dbbe61026f333d12803a198e7cc751aa3b4e389c2ab01-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928906229</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928906229/95beeae634d575ba26585a8ac27bd5eebedf29d2e2003fe54772958a03c1267c-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928906668</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928906668/5612f790162eca6943240fbf0f36773dedae6a2d79d81b2f23686bdc34a2728c-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1928910062</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1928910062/3cc0e1b357164ce255e17336feb8432ef9f87176e8300b7a889927d6e815734a-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930207593</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930207593/50b9284268fe09ee8f5e326cfa81a9f68e8ea2483cec505831733ee94b8a9501-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930210587</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930210587/d761ce4cd79f1ed4aae9a4489a389df3bc27f5f5d9a5b975938de3c51ebe6179-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930212348</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930212348/faf77fa40eeb2da85611730f5b61631c741a2ec46d9e85d6af10f18ae7488b6c-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930212851</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930212851/6934a17c50a02cf5b4a06fd5665fcd61791cacffb95d0865412557430f354782-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930218983</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930218983/a6a0a4748ba08010bbdbc3684df1d394b42598b3d9da6005c61e2d2fea9858ad-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930228303</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930228303/2126b0aa27110282c22470e350968a7a2c80da01b7711f5b0a01ad469003fe0e-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930229255</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930229255/f8219979f54267bf27ae1915b133b28c03e8e54a85fd4bd1b23962d3020bcecb-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930234131</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930234131/3b925957d28e3c1c459582ab595f302f89235ebda867bde09d48a6e413dbcee6-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930236111</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930236111/d4ca20036d38e00a469ac5c0e3cb7294541354bd14046a88b88c21fecdfadddf-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930252491</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930252491/d4652940908e62d752780f812ce518a08587354a9a53b9465245f16870776787-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930255856</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930255856/419a342cb6e3fe51c57796fbd2b385a878e420293741e39c6aa374b9fccdc305-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930258275</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930258275/b43d10240c1445155d8e468bedb507305dc46dee53cdc17f32c71680959f9c6a-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930261463</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930261463/26f02242fa892d55614f57ec0cc17e3d813bfb46dd904916b0a769175d81c035-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930264860</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930264860/f3f57994a224c6e818d455f0efbe8a5789d2ec27ec02db5ea707f7723184db0c-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1930266157</loc>
+    <lastmod>2026-11-16</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1930266157/9f17f3e7af7f195a807d17ff967ac0437168757dc15dce53dd976f449bd9d8fb-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1946252132</loc>
+    <lastmod>2026-12-06</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1946252132/62960bda60cc031b7f70c1bd8506d8dcb756ac1d604fdcd779cbcfa6bc9cb2d8-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1946252729</loc>
+    <lastmod>2026-12-06</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1946252729/04d9e652e8f35edf9fc0613d15e75eedb6753dbe59015f3162f40cd732ae8870-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1946255227</loc>
+    <lastmod>2026-12-06</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1946255227/b4fe286e5817773c95b97469d5309e1476b7a0a73e1c9a8b4157524308493cc9-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cineprint.click/poster/artwork-1957354903</loc>
+    <lastmod>2026-12-06</lastmod>
+    <image:image>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/artwork-1957354903/d9547c4330bdf6b587a64013bc1a13a0624c190ab82bd8b4511f1ab7dc65deac-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
     </image:image>
   </url>
   <url>
@@ -361,7 +606,7 @@
     <loc>https://cineprint.click/poster/stranger-things-2</loc>
     <lastmod>2026-09-13</lastmod>
     <image:image>
-      <image:loc>https://cineprint.click/poster-unavailable.svg</image:loc>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/stranger-things-2/303277e83081b273e0ea271bccba7d3a9bed17a8a9227903cec51ede078ee25b-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
     </image:image>
   </url>
   <url>
@@ -424,7 +669,7 @@
     <loc>https://cineprint.click/poster/the-substance-2</loc>
     <lastmod>2026-09-13</lastmod>
     <image:image>
-      <image:loc>https://cineprint.click/poster-unavailable.svg</image:loc>
+      <image:loc>https://images.cineprint.click/cineprint/versions/optimized/the-substance-2/7235e3b6206fb71c761af2df87540ca3a7735cf7fb0dadadbb62e446cb029d3d-sharp-0.35.3-libvips-8.18.3-w800-q80.webp</image:loc>
     </image:image>
   </url>
   <url>

@@ -5,10 +5,14 @@ import {
   Link2,
   Lock,
   Loader2,
+  Share2,
   Image as ImageIcon,
   MoreHorizontal,
   Star,
   Trash2,
+  Copy,
+  Check,
+  GitFork,
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -19,7 +23,19 @@ import { CollectionHero } from "@/routes/-components/collection-hero";
 import { getPosterSeoImageUrl } from "@/lib/poster-images";
 import { type Poster } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
+import { pageHead, SITE_ORIGIN } from "@/lib/seo";
+import { breadcrumbEntity, webpageEntity, withJsonLd } from "@/lib/structured-data";
 import { getCollection, type UserCollection, type CollectionVisibility } from "@/lib/collections";
+import {
+  buildCollectionShareUrl,
+  collectionShareText,
+  xShareUrl,
+  redditShareUrl,
+  whatsappShareUrl,
+  copyLink,
+  nativeShare,
+  openShareTarget,
+} from "@/lib/share";
 import { useAuth } from "@/lib/auth";
 import { useCollections } from "@/hooks/use-collections";
 import { toast } from "sonner";
@@ -49,25 +65,33 @@ export const Route = createFileRoute("/c/$id")({
         meta: [{ title: "Collection — CinePrint" }, { name: "robots", content: "noindex" }],
       };
     }
+    if (col.visibility === "private") {
+      return {
+        meta: [{ title: `${col.name} — CinePrint` }, { name: "robots", content: "noindex" }],
+      };
+    }
     const cover =
       posters.find((p) => p.id === col.coverPosterId) ||
       posters.find((p) => col.posterIds.includes(p.id));
     const desc =
       col.description ||
-      `${col.posterIds.length} poster${col.posterIds.length === 1 ? "" : "s"} on CinePrint`;
-    return {
-      meta: [
-        { title: `${col.name} — CinePrint` },
-        { name: "description", content: desc },
-        { property: "og:title", content: `${col.name} — CinePrint` },
-        { property: "og:description", content: desc },
-        ...(cover?.image
-          ? [{ property: "og:image", content: getPosterSeoImageUrl(cover) }]
-          : []),
-        { property: "og:type", content: "website" },
-        ...(col.visibility === "private" ? [{ name: "robots", content: "noindex" }] : []),
+      `${col.name} — ${col.posterIds.length} poster${col.posterIds.length === 1 ? "" : "s"} curated on CinePrint`;
+    return withJsonLd(
+      pageHead({
+        path: `/c/${col.id}`,
+        title: `${col.name} — CinePrint Collection`,
+        description: desc,
+        image: cover ? getPosterSeoImageUrl(cover) : undefined,
+      }),
+      [
+        webpageEntity(`/c/${col.id}`, `${col.name} — CinePrint Collection`, desc),
+        breadcrumbEntity([
+          { name: "Home", url: SITE_ORIGIN },
+          { name: "Saved", url: `${SITE_ORIGIN}/saved` },
+          { name: col.name, url: `${SITE_ORIGIN}/c/${col.id}` },
+        ]),
       ],
-    };
+    );
   },
   component: CollectionPage,
 });
@@ -82,10 +106,12 @@ function CollectionPage() {
   const { posters: allPosters, id } = Route.useLoaderData();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { update, remove, removePoster } = useCollections();
+  const { update, remove, removePoster, remix } = useCollections();
 
   const [collection, setCollection] = useState<UserCollection | null | undefined>(undefined);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [remixing, setRemixing] = useState(false);
 
   const load = async () => {
     try {
@@ -138,12 +164,36 @@ function CollectionPage() {
       toast.error("Make this collection Unlisted or Public to share");
       return;
     }
-    const url = `${window.location.origin}/c/${collection.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
-    } catch {
+    const url = buildCollectionShareUrl(collection.id, "collection");
+    const ok = await copyLink(url);
+    if (ok) {
+      setCopied(true);
+      toast.success("Link copied — share it anywhere!");
+      setTimeout(() => setCopied(false), 2000);
+    } else {
       toast.error("Could not copy link");
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!collection) return;
+    const url = buildCollectionShareUrl(collection.id, "collection");
+    const ok = await nativeShare({
+      title: `${collection.name} — CinePrint`,
+      text: collectionShareText(collection.name, collection.posterIds.length),
+      url,
+    });
+    if (!ok) copyShareLink();
+  };
+
+  const handleRemix = async () => {
+    if (!collection || isOwner || remixing) return;
+    setRemixing(true);
+    try {
+      const dup = await remix(collection.id);
+      if (dup) navigate({ to: "/c/$id", params: { id: dup.id } });
+    } finally {
+      setRemixing(false);
     }
   };
 
@@ -209,9 +259,7 @@ function CollectionPage() {
       <div className="min-h-screen" style={{ backgroundColor: "#000000", color: "#F5F5F5" }}>
         <Header showSearch={false} />
         <main className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-          <h1  className="text-xl font-semibold font-heading">
-            Collection unavailable
-          </h1>
+          <h1 className="text-xl font-semibold font-heading">Collection unavailable</h1>
           <p className="text-sm text-white/65">
             This collection is private, was deleted, or doesn’t exist.
           </p>
@@ -255,6 +303,82 @@ function CollectionPage() {
         )}
 
         <div className="page-shell flex-grow pb-16">
+          {collection.visibility !== "private" && (
+            <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+              <span className="mr-1 font-mono text-[10px] uppercase tracking-widest text-white/55">
+                Share
+              </span>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-xs font-medium text-white transition hover:bg-white/10 active:scale-95"
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? "Copied!" : "Copy link"}
+              </button>
+              <button
+                type="button"
+                onClick={handleNativeShare}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#FF6B6B] px-4 text-xs font-semibold text-[#121212] transition hover:bg-[#FF8585] active:scale-95"
+              >
+                <Share2 size={14} />
+                Share…
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openShareTarget(
+                    xShareUrl(
+                      buildCollectionShareUrl(collection.id, "collection"),
+                      collectionShareText(collection.name, collection.posterIds.length),
+                    ),
+                  )
+                }
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 text-xs text-white transition hover:bg-white/10 active:scale-95"
+              >
+                𝕏 Post
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openShareTarget(
+                    redditShareUrl(
+                      buildCollectionShareUrl(collection.id, "collection"),
+                      collectionShareText(collection.name, collection.posterIds.length),
+                    ),
+                  )
+                }
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 text-xs text-white transition hover:bg-white/10 active:scale-95"
+              >
+                Reddit
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openShareTarget(
+                    whatsappShareUrl(
+                      buildCollectionShareUrl(collection.id, "collection"),
+                      collectionShareText(collection.name, collection.posterIds.length),
+                    ),
+                  )
+                }
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 text-xs text-white transition hover:bg-white/10 active:scale-95"
+              >
+                WhatsApp
+              </button>
+              {!isOwner && (
+                <button
+                  type="button"
+                  onClick={handleRemix}
+                  disabled={remixing}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 text-xs font-semibold text-[#FF6B6B] transition hover:bg-[#FF6B6B]/20 active:scale-95 disabled:opacity-50"
+                >
+                  <GitFork size={14} />
+                  {remixing ? "Remixing…" : "Remix this collection"}
+                </button>
+              )}
+            </div>
+          )}
           {posters.length === 0 ? (
             <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-center">
               <p className="text-white/65">This collection is empty.</p>

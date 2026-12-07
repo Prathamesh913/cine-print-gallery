@@ -155,6 +155,7 @@ describe("D. sitemap (M5 index architecture)", () => {
     "/styles",
     "/submit",
     "/constellation",
+    "/trending",
   ];
 
   function readArtifact(name: string): string {

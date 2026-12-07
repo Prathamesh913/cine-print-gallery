@@ -8,7 +8,9 @@ import {
   type UserCollection,
   type CollectionVisibility,
   listMyCollections,
+  listPublicCollections,
   createCollection,
+  duplicateCollection,
   updateCollection,
   deleteCollection,
   addPosterToCollection,
@@ -235,6 +237,39 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
     [user, state.data],
   );
 
+  const remix = useCallback(
+    async (sourceId: string) => {
+      if (!user) {
+        toast.error("Sign in to remix this collection");
+        return null;
+      }
+      try {
+        const token = await getAuthToken(user);
+        if (!token) {
+          toast.error("Authentication required. Please sign in again.");
+          return null;
+        }
+        const res = await duplicateCollection({
+          data: { token, id: sourceId, ownerName: user.displayName },
+        });
+        if (!res.ok) {
+          toast.error(res.error.message);
+          return null;
+        }
+        dispatch({
+          type: "SET",
+          data: [res.data, ...(state.data ?? []).filter((c) => c.id !== res.data.id)],
+        });
+        toast.success(`Remixed as “${res.data.name}”`);
+        return res.data;
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : "Failed to remix collection");
+        return null;
+      }
+    },
+    [user, state.data],
+  );
+
   const isInCollection = useCallback(
     (collectionId: string, posterId: string) => {
       const col = collections.find((c) => c.id === collectionId);
@@ -254,6 +289,13 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
     remove,
     addPoster,
     removePoster,
+    remix,
     isInCollection,
   };
+}
+
+export async function fetchPublicCollections(limit = 100): Promise<UserCollection[]> {
+  const res = await listPublicCollections({ data: { limit } });
+  if (!res.ok) throw new Error(res.error.message);
+  return res.data;
 }

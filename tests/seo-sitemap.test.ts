@@ -64,7 +64,7 @@ const ROWS: RawPosterRow[] = [
 ];
 
 describe("static pages", () => {
-  it("contains exactly the seven public static paths", () => {
+  it("contains exactly the eight public static paths", () => {
     expect(staticUrlEntries().map((e) => e.loc)).toEqual([
       "https://cineprint.click/",
       "https://cineprint.click/about",
@@ -73,6 +73,7 @@ describe("static pages", () => {
       "https://cineprint.click/styles",
       "https://cineprint.click/submit",
       "https://cineprint.click/constellation",
+      "https://cineprint.click/trending",
     ]);
     expect([...STATIC_PATHS]).toEqual([
       "/",
@@ -82,6 +83,7 @@ describe("static pages", () => {
       "/styles",
       "/submit",
       "/constellation",
+      "/trending",
     ]);
   });
 });
@@ -266,7 +268,7 @@ describe("generated artifacts on disk", () => {
     ]);
   });
 
-  it("static child holds the four public URLs and no utility routes", () => {
+  it("static child holds the eight public URLs and no utility routes", () => {
     const paths = locs(read(SITEMAP_STATIC_FILE)).map((l) => new URL(l).pathname);
     expect(paths.sort()).toEqual([
       "/",
@@ -276,6 +278,7 @@ describe("generated artifacts on disk", () => {
       "/genres",
       "/styles",
       "/submit",
+      "/trending",
     ]);
   });
 

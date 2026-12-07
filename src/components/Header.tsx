@@ -52,11 +52,7 @@ export function Header({
         <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-4">
           <Link to="/" className="flex shrink-0 items-center gap-2" data-cuelume-hover="tick">
             <FrameIcon />
-            <span
-              className="text-2xl tracking-[0.12em] sm:text-3xl font-display"
-            >
-              CINEPRINT
-            </span>
+            <span className="text-2xl tracking-[0.12em] sm:text-3xl font-display">CINEPRINT</span>
           </Link>
 
           <Link
@@ -79,9 +75,7 @@ export function Header({
       <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-1.5 sm:gap-6 sm:px-6 sm:py-4">
         <Link to="/" className="flex min-w-0 shrink items-center gap-2" data-cuelume-hover="tick">
           <FrameIcon />
-          <span
-            className="truncate text-2xl tracking-[0.12em] sm:text-3xl font-display"
-          >
+          <span className="truncate text-2xl tracking-[0.12em] sm:text-3xl font-display">
             CINEPRINT
           </span>
         </Link>
@@ -110,6 +104,7 @@ export function Header({
             </button>
           )}
           {/* <NavLink to="/constellation">Constellation</NavLink> — hidden until public release */}
+          <NavLink to="/trending">Trending</NavLink>
           <NavLink to="/about">About</NavLink>
           <NavLink to="/submit">Submit</NavLink>
           <NavLink to="/saved">Saved</NavLink>
@@ -131,7 +126,10 @@ export function Header({
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <AlertDialogTrigger asChild>
-                    <DropdownMenuItem variant="destructive" className="text-red-400 focus:bg-red-500 focus:text-white">
+                    <DropdownMenuItem
+                      variant="destructive"
+                      className="text-red-400 focus:bg-red-500 focus:text-white"
+                    >
                       <LogOut size={14} />
                       Log out
                     </DropdownMenuItem>
@@ -180,6 +178,9 @@ export function Header({
               </MobileAction>
             )}
             {/* <MobileNavLink to="/constellation" onClick={() => setMobileOpen(false)}>Constellation</MobileNavLink> — hidden until public release */}
+            <MobileNavLink to="/trending" onClick={() => setMobileOpen(false)}>
+              Trending
+            </MobileNavLink>
             <MobileNavLink to="/about" onClick={() => setMobileOpen(false)}>
               About
             </MobileNavLink>

@@ -486,11 +486,12 @@ export async function generateTicketBlob(
     ctx.fillText("IMAGE CARRIER", 170, 210);
   }
 
-  // Footer on stub side
+  // Footer on stub side — domain doubles as attribution so every
+  // downloaded ticket links new fans back to the gallery.
   ctx.fillStyle = theme.brand;
   ctx.font = '10px "Poppins", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("PRINTED BY CINEPRINT", 170, 390);
+  ctx.fillText("CINEPRINT.CLICK", 170, 390);
   if (theme.showSerial) {
     // Pass serial, stable per poster title
     ctx.font = "9px monospace";
@@ -550,8 +551,13 @@ export async function generateTicketBlob(
   ctx.fillText(
     `WEEK: ${String(weekNum).padStart(2, "0")}    SHOW: ${showTime}    DAY: ${dayName}`,
     textCenterX,
-    400,
+    396,
   );
+
+  // Attribution URL — small but legible so shares convert to visits.
+  ctx.font = "9px monospace";
+  ctx.fillStyle = theme.textFields;
+  ctx.fillText(`CINEPRINT.CLICK /poster/${poster.id}`, textCenterX, 414);
 
   // Apply the finish overlay for the selected style
   if (style === "vintage") {
@@ -665,11 +671,11 @@ function drawPortraitBody(
     ctx.fillText("IMAGE CARRIER", centerX, imgY + imgH / 2);
   }
 
-  // Footer on the stub side, under the print
+  // Footer on the stub side, under the print — domain doubles as attribution.
   ctx.fillStyle = theme.brand;
   ctx.font = '10px "Poppins", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("PRINTED BY CINEPRINT", centerX, imgY + imgH + 18);
+  ctx.fillText("CINEPRINT.CLICK", centerX, imgY + imgH + 18);
   if (theme.showSerial) {
     // Pass serial, stable per poster title
     ctx.font = "9px monospace";
@@ -725,8 +731,12 @@ function drawPortraitBody(
   ctx.fillText(
     `WEEK: ${String(weekNum).padStart(2, "0")}    SHOW: ${showTime}    DAY: ${dayName}`,
     centerX,
-    regionCenter + 132,
+    regionCenter + 128,
   );
+
+  // Attribution URL — small but legible so shares convert to visits.
+  ctx.font = "8px monospace";
+  ctx.fillText(`CINEPRINT.CLICK /poster/${poster.id}`, centerX, regionCenter + 146);
 }
 
 function blobFromCanvas(canvas: HTMLCanvasElement): Promise<Blob> {

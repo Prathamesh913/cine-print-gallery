@@ -8,6 +8,8 @@ import {
   Loader2,
   RectangleHorizontal,
   RectangleVertical,
+  Link2,
+  Check,
 } from "lucide-react";
 import { type Poster } from "@/lib/posters";
 import {
@@ -17,7 +19,20 @@ import {
   type TicketOrientation,
   type TicketStyle,
 } from "@/lib/ticket";
-import { getPosterImageUrl } from "@/lib/poster-images";
+import { getPosterImageUrl, getPosterSeoImageUrl } from "@/lib/poster-images";
+import {
+  buildPosterShareUrl,
+  posterShareText,
+  xShareUrl,
+  redditShareUrl,
+  whatsappShareUrl,
+  facebookShareUrl,
+  pinterestShareUrl,
+  copyLink,
+  nativeShare,
+  canNativeShare,
+  openShareTarget,
+} from "@/lib/share";
 import { toast } from "sonner";
 import { useCornerSmoothing } from "@/lib/smoothing";
 import { play } from "cuelume";
@@ -45,6 +60,7 @@ export function ShareModal({ poster, onClose }: Props) {
     [poster],
   );
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [sharing, setSharing] = useState(false);
   // Exit animation state
   const [visible, setVisible] = useState(false);
@@ -362,17 +378,20 @@ export function ShareModal({ poster, onClose }: Props) {
     if (!blob) return;
     setSharing(true);
     try {
+      const shareUrl = buildPosterShareUrl(poster.id, "ticket");
       const file = new File([blob], "ticket.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
           title: `${poster.title} — CinePrint Ticket`,
-          text: `Check out this ${style === "vintage" ? "retro ticket" : style === "midnight" ? "midnight premiere pass" : "premiere pass tinted with the poster's palette"} for ${poster.title} on CinePrint! ${window.location.origin}`,
+          text: `${posterShareText(poster.title, poster.artist)} ${shareUrl}`,
         });
       } else {
-        // Fallback: Copy current window URL
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success("Link copied! Share API not supported on this device.");
+        // Fallback: canonical share URL with UTM so ticket shares convert.
+        const ok = await copyLink(shareUrl);
+        toast.success(
+          ok ? "Link copied! Share API not supported on this device." : "Could not copy link",
+        );
       }
     } catch (err) {
       // User cancelled or share failed
@@ -382,6 +401,30 @@ export function ShareModal({ poster, onClose }: Props) {
     } finally {
       setSharing(false);
     }
+  };
+
+  const shareUrl = poster ? buildPosterShareUrl(poster.id, "poster") : "";
+  const shareText = poster ? posterShareText(poster.title, poster.artist) : "";
+  const seoImage = poster ? getPosterSeoImageUrl(poster) : "";
+
+  const handleCopyShareLink = async () => {
+    const ok = await copyLink(shareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      toast.success("Link copied — share it anywhere!");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } else {
+      toast.error("Could not copy link");
+    }
+  };
+
+  const handleNativeShareLink = async () => {
+    const ok = await nativeShare({
+      title: poster ? `${poster.title} — CinePrint` : "CinePrint",
+      text: shareText,
+      url: shareUrl,
+    });
+    if (!ok) handleCopyShareLink();
   };
 
   return (
@@ -396,7 +439,6 @@ export function ShareModal({ poster, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-ticket-title"
-        aria-describedby="share-ticket-description"
         tabIndex={-1}
         className="relative my-auto flex max-h-[calc(100vh-2rem)] max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#202020] p-6 shadow-2xl outline-none sm:max-h-[calc(100vh-4rem)] sm:max-h-[calc(100dvh-4rem)]"
       >
@@ -410,16 +452,87 @@ export function ShareModal({ poster, onClose }: Props) {
 
         <h3
           id="share-ticket-title"
-          className="mb-1 text-lg font-semibold text-[#F5F5F5] font-heading"
+          className="mb-3 text-lg font-semibold text-[#F5F5F5] font-heading"
         >
-          Poster Ticket
+          Share this poster
         </h3>
-        <p id="share-ticket-description" className="mb-6 text-xs text-white/65">
-          Save or share this ticket of {poster.title}
+
+        {/* Viral link share — canonical URL with UTM. Compact single-scroll
+            row: URL + copy stay fixed, networks scroll horizontally so the
+            section costs one row instead of two. */}
+        <div className="mb-5 rounded-xl border border-white/10 bg-black/40 p-2.5">
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+              <Link2 size={14} className="shrink-0 text-white/55" />
+              <span className="truncate font-mono text-xs text-white/70">{shareUrl}</span>
+            </div>
+            <button
+              onClick={handleCopyShareLink}
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition hover:bg-white/15 active:scale-95"
+            >
+              {copiedLink ? <Check size={14} /> : <Copy size={14} />}
+              {copiedLink ? "Copied!" : "Copy link"}
+            </button>
+          </div>
+          <div className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+            {canNativeShare() && (
+              <button
+                onClick={handleNativeShareLink}
+                className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FF6B6B] px-3 text-[11px] font-semibold text-[#121212] transition hover:bg-[#FF8585] active:scale-95"
+              >
+                <Share2 size={14} />
+                Share…
+              </button>
+            )}
+            <button
+              onClick={() => openShareTarget(xShareUrl(shareUrl, shareText))}
+              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
+              aria-label="Share on X"
+            >
+              𝕏 Post
+            </button>
+            <button
+              onClick={() => openShareTarget(redditShareUrl(shareUrl, shareText))}
+              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
+              aria-label="Share on Reddit"
+            >
+              Reddit
+            </button>
+            <button
+              onClick={() => openShareTarget(whatsappShareUrl(shareUrl, shareText))}
+              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
+              aria-label="Share on WhatsApp"
+            >
+              WhatsApp
+            </button>
+            <button
+              onClick={() => openShareTarget(facebookShareUrl(shareUrl))}
+              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
+              aria-label="Share on Facebook"
+            >
+              Facebook
+            </button>
+            {seoImage && (
+              <button
+                onClick={() => openShareTarget(pinterestShareUrl(shareUrl, seoImage, shareText))}
+                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-[#E60023]/40 bg-[#E60023]/15 px-3 text-[11px] font-medium text-white transition hover:bg-[#E60023]/25 active:scale-95"
+                aria-label="Save to Pinterest"
+              >
+                Pinterest
+              </button>
+            )}
+          </div>
+        </div>
+
+        <h4 className="mb-1 text-sm font-semibold text-white/85">Poster ticket</h4>
+        <p className="mb-3 text-xs text-white/55">
+          Save or share this ticket of {poster.title} — downloads carry cineprint.click watermark.
         </p>
 
-        {/* Ticket Container */}
-        <div className="relative flex min-h-[220px] items-center justify-center rounded-xl border border-white/5 bg-black/40 p-4 pt-16">
+        {/* Ticket Container — overflow-hidden is the invariant: the tilt
+            transform makes the preview a stacking context that would otherwise
+            paint over siblings when the preview exceeds this box. */}
+        <div className="relative flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-black/40 p-4 pt-16">
           {accent && (
             <div
               aria-hidden="true"
@@ -510,7 +623,14 @@ export function ShareModal({ poster, onClose }: Props) {
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
               style={{ ...tiltStyle, ...ticketSmoothing.style }}
-              className="relative w-fit mx-auto overflow-hidden shadow-lg border border-white/12 group cursor-pointer select-none"
+              // w-fit keeps the border/shadow hugging narrow (portrait) tickets;
+              // max-w-[92%] breaks the w-fit ↔ img max-w-full circularity by
+              // clamping the wrapper to the flex container (definite width), so
+              // the image's max-w-full below resolves against a real bound —
+              // and leaves breathing room around wide (landscape) tickets.
+              // overflow-hidden zeroes the automatic flex minimum, letting the
+              // wrapper actually shrink for wide (landscape) tickets.
+              className="relative w-fit max-w-[92%] mx-auto overflow-hidden shadow-lg border border-white/12 group cursor-pointer select-none"
             >
               <img
                 src={imageUrl}
@@ -521,7 +641,16 @@ export function ShareModal({ poster, onClose }: Props) {
                       ? "Midnight Premiere ticket preview"
                       : "Poster-palette ticket preview"
                 }
-                className="pointer-events-none h-auto max-h-[52vh] w-auto max-w-full object-contain sm:max-h-[460px]"
+                // Sized to fit a two-section dialog (link share + ticket):
+                // landscape tickets are width-governed by the wrapper cap,
+                // portrait tickets are narrow so they get a taller height cap
+                // for legibility without crowding. Full resolution is preserved
+                // in the downloaded/copied blob.
+                className={`pointer-events-none h-auto w-auto max-w-full object-contain ${
+                  orientation === "portrait"
+                    ? "max-h-[340px] sm:max-h-[440px]"
+                    : "max-h-[320px] sm:max-h-[400px]"
+                }`}
               />
               {/* Dynamic light reflection glare overlay */}
               <div

@@ -71,6 +71,8 @@ export interface CreateCollectionInput {
   description?: string;
   visibility?: CollectionVisibility;
   posterId?: string | null;
+  /** Full poster list for remix/duplicate flows. Merged with posterId. */
+  posterIds?: string[];
 }
 
 export async function createCollectionCore(
@@ -81,15 +83,25 @@ export async function createCollectionCore(
   if (!data.uid) throw new Error("Sign in required");
   if (!name) throw new Error("Name is required");
 
-  const posterIds = data.posterId ? [data.posterId] : [];
+  // Merge single posterId + array, preserve order, dedupe, cap at 200.
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  const push = (id: string) => {
+    if (!id || seen.has(id) || ordered.length >= 200) return;
+    seen.add(id);
+    ordered.push(id);
+  };
+  if (data.posterId) push(data.posterId);
+  if (Array.isArray(data.posterIds)) for (const id of data.posterIds) push(String(id));
+
   const payload: Record<string, unknown> = {
     ownerId: data.uid,
     ownerName: data.ownerName || null,
     name: name.slice(0, 80),
     description: (data.description || "").slice(0, 500),
-    coverPosterId: data.posterId || null,
+    coverPosterId: ordered[0] || null,
     visibility: data.visibility || "private",
-    posterIds,
+    posterIds: ordered,
     createdAt: api.serverTimestamp(),
     updatedAt: api.serverTimestamp(),
   };
@@ -240,5 +252,43 @@ export async function removePosterFromCollectionCore(
     coverPosterId:
       current.coverPosterId === data.posterId ? posterIds[0] || null : current.coverPosterId,
     updatedAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Public collections for /trending and discovery. Returns newest-updated
+ * first, capped so the trending aggregation stays cheap.
+ */
+export async function listPublicCollectionsCore(
+  api: FirestoreApi,
+  limit = 100,
+): Promise<UserCollection[]> {
+  const docs = await api.queryCol("collections", "visibility", "==", "public");
+  const list = docs.map((d) => plainCollection(d.id, d.data()));
+  list.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  return list.slice(0, Math.max(1, Math.min(limit, 200)));
+}
+
+/**
+ * Remix: copy a public/unlisted collection into the viewer's own library.
+ * Private collections resolve to null (same rule as getCollectionCore).
+ */
+export async function duplicateCollectionCore(
+  api: FirestoreApi,
+  data: { uid: string; id: string; ownerName?: string | null },
+): Promise<UserCollection> {
+  const snap = await api.getDoc(api.doc("collections", data.id));
+  if (!snap.exists) throw new Error("Collection not found");
+  const source = plainCollection(data.id, snap.data());
+  if (source.visibility === "private" && source.ownerId !== data.uid) {
+    throw new Error("Collection not found");
+  }
+  return createCollectionCore(api, {
+    uid: data.uid,
+    ownerName: data.ownerName,
+    name: `Remix of ${source.name}`.slice(0, 80),
+    description: source.description,
+    visibility: "private",
+    posterIds: source.posterIds,
   });
 }
