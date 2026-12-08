@@ -14,9 +14,12 @@ service cloud.firestore {
     // SDK, which bypasses these rules, so this block exists to constrain
     // direct client SDK / REST writes with the public web config.
     match /collections/{id} {
-      allow read: if resource.data.ownerId == request.auth.uid
-        || resource.data.visibility == 'public'
-        || resource.data.visibility == 'unlisted';
+      // Public/unlisted are world-readable (including logged-out visitors
+      // following a shared c/ link). Private stays owner-only. The auth
+      // null-guard matters: unauthenticated reads have request.auth == null.
+      allow read: if resource.data.visibility == 'public'
+        || resource.data.visibility == 'unlisted'
+        || (request.auth != null && resource.data.ownerId == request.auth.uid);
 
       allow create: if request.auth != null
         && request.resource.data.ownerId == request.auth.uid
@@ -43,6 +46,13 @@ service cloud.firestore {
     // Writes remain Admin-SDK-only (Admin bypasses these rules).
     match /posters/{id} {
       allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    // Aggregated like counts: world-readable so /trending and crawlers can
+    // rank without reading private user docs. Writes are Admin-SDK-only.
+    match /poster_stats/{id} {
+      allow read: if true;
       allow write: if false;
     }
   }

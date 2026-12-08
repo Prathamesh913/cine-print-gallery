@@ -20,6 +20,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as StylesRouteImport } from './routes/styles'
 import { Route as SubmitRouteImport } from './routes/submit'
+import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as ArtistSlugRouteImport } from './routes/artist/$slug'
 import { Route as CIdRouteImport } from './routes/c/$id'
 import { Route as FilmSlugRouteImport } from './routes/film/$slug'
@@ -82,6 +83,11 @@ const SubmitRoute = SubmitRouteImport.update({
   path: '/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrendingRoute = TrendingRouteImport.update({
+  id: '/trending',
+  path: '/trending',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtistSlugRoute = ArtistSlugRouteImport.update({
   id: '/artist/$slug',
   path: '/artist/$slug',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
+  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
+  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
+  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/styles'
     | '/submit'
+    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/styles'
     | '/submit'
+    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/styles'
     | '/submit'
+    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   SavedRoute: typeof SavedRoute
   StylesRoute: typeof StylesRoute
   SubmitRoute: typeof SubmitRoute
+  TrendingRoute: typeof TrendingRoute
   ArtistSlugRoute: typeof ArtistSlugRoute
   CIdRoute: typeof CIdRoute
   FilmSlugRoute: typeof FilmSlugRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trending': {
+      id: '/trending'
+      path: '/trending'
+      fullPath: '/trending'
+      preLoaderRoute: typeof TrendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artist/$slug': {
       id: '/artist/$slug'
       path: '/artist/$slug'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavedRoute: SavedRoute,
   StylesRoute: StylesRoute,
   SubmitRoute: SubmitRoute,
+  TrendingRoute: TrendingRoute,
   ArtistSlugRoute: ArtistSlugRoute,
   CIdRoute: CIdRoute,
   FilmSlugRoute: FilmSlugRoute,

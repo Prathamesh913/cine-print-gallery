@@ -371,7 +371,8 @@ function ProfilePage() {
               <TabToggle
                 value={tab}
                 onChange={setTab}
-                className="w-full sm:w-auto"
+                fill
+                className="sm:w-auto"
                 tabs={[
                   { id: "pins", label: "Pins", icon: Heart, count: pinnedCount },
                   {

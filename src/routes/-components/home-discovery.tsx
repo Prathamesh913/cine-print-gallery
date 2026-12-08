@@ -264,7 +264,7 @@ export function DailySpotlight({
         </div>
 
         <p
-          className="hero-rise mx-auto mt-8 max-w-[46ch] text-[17px] leading-relaxed text-white/80"
+          className="hero-rise mx-auto mt-12 max-w-[46ch] text-[17px] leading-relaxed text-white/80"
           style={{ animationDelay: "160ms" }}
         >
           An independent archive of {totalPosters} alternative movie posters by {totalArtists}{" "}

@@ -5,15 +5,21 @@ import {
   type CollectionVisibility,
   type UserCollection,
   listMyCollectionsCore,
+  listPublicCollectionsCore,
   getCollectionCore,
   createCollectionCore,
+  duplicateCollectionCore,
   updateCollectionCore,
   deleteCollectionCore,
   addPosterToCollectionCore,
   removePosterFromCollectionCore,
 } from "./collections-core";
 import { authMiddleware, requireUid } from "./auth-middleware";
-import { withEnvelope, type SuccessBody, type ErrorResponseBody } from "../server/errors/error-response";
+import {
+  withEnvelope,
+  type SuccessBody,
+  type ErrorResponseBody,
+} from "../server/errors/error-response";
 
 export type { CollectionVisibility, UserCollection } from "./collections-core";
 export { assertOwner } from "./collections-core";
@@ -40,15 +46,13 @@ export { assertOwner } from "./collections-core";
 export const listMyCollections = createServerFn({ method: "POST" })
   .validator((data: { token: string }) => data)
   .middleware([authMiddleware])
-  .handler(
-    async ({ context }): Promise<SuccessBody<UserCollection[]> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.listMine", uid, async () => {
-        const api = await getDb();
-        return listMyCollectionsCore(api, uid);
-      });
-    },
-  );
+  .handler(async ({ context }): Promise<SuccessBody<UserCollection[]> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.listMine", uid, async () => {
+      const api = await getDb();
+      return listMyCollectionsCore(api, uid);
+    });
+  });
 
 /**
  * Read one collection. Public/unlisted collections are readable WITHOUT a
@@ -58,18 +62,16 @@ export const listMyCollections = createServerFn({ method: "POST" })
  */
 export const getCollection = createServerFn({ method: "POST" })
   .validator((data: { id: string; token?: string | null }) => data)
-  .handler(
-    async ({ data }): Promise<SuccessBody<UserCollection | null> | ErrorResponseBody> => {
-      // Resolved OUTSIDE withEnvelope so config failures (FirebaseAdminError)
-      // propagate 5xx-class exactly like authMiddleware, while a bad/expired
-      // token rejects with UNAUTHORIZED — matching the pre-envelope behavior.
-      const viewerUid = await optionalViewerUid(data.token ?? null);
-      const api = await getDb();
-      return withEnvelope("collections.get", viewerUid ?? undefined, () =>
-        getCollectionCore(api, data.id, viewerUid),
-      );
-    },
-  );
+  .handler(async ({ data }): Promise<SuccessBody<UserCollection | null> | ErrorResponseBody> => {
+    // Resolved OUTSIDE withEnvelope so config failures (FirebaseAdminError)
+    // propagate 5xx-class exactly like authMiddleware, while a bad/expired
+    // token rejects with UNAUTHORIZED — matching the pre-envelope behavior.
+    const viewerUid = await optionalViewerUid(data.token ?? null);
+    const api = await getDb();
+    return withEnvelope("collections.get", viewerUid ?? undefined, () =>
+      getCollectionCore(api, data.id, viewerUid),
+    );
+  });
 
 /** Creates a collection owned by the authenticated user. */
 export const createCollection = createServerFn({ method: "POST" })
@@ -81,25 +83,47 @@ export const createCollection = createServerFn({ method: "POST" })
       description?: string;
       visibility?: CollectionVisibility;
       posterId?: string | null;
+      posterIds?: string[];
     }) => data,
   )
   .middleware([authMiddleware])
-  .handler(
-    async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.create", uid, async () => {
-        const api = await getDb();
-        return createCollectionCore(api, {
-          uid,
-          ownerName: data.ownerName,
-          name: data.name,
-          description: data.description,
-          visibility: data.visibility,
-          posterId: data.posterId,
-        });
+  .handler(async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.create", uid, async () => {
+      const api = await getDb();
+      return createCollectionCore(api, {
+        uid,
+        ownerName: data.ownerName,
+        name: data.name,
+        description: data.description,
+        visibility: data.visibility,
+        posterId: data.posterId,
+        posterIds: data.posterIds,
       });
-    },
-  );
+    });
+  });
+
+/** Public collections for discovery / trending. No auth — public only. */
+export const listPublicCollections = createServerFn({ method: "POST" })
+  .validator((data: { limit?: number } = {}) => data)
+  .handler(async ({ data }): Promise<SuccessBody<UserCollection[]> | ErrorResponseBody> => {
+    const api = await getDb();
+    return withEnvelope("collections.listPublic", undefined, () =>
+      listPublicCollectionsCore(api, data.limit ?? 100),
+    );
+  });
+
+/** Remix a public/unlisted collection into the viewer's own library. */
+export const duplicateCollection = createServerFn({ method: "POST" })
+  .validator((data: { token: string; id: string; ownerName?: string | null }) => data)
+  .middleware([authMiddleware])
+  .handler(async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.duplicate", uid, async () => {
+      const api = await getDb();
+      return duplicateCollectionCore(api, { uid, id: data.id, ownerName: data.ownerName });
+    });
+  });
 
 /**
  * Updates a collection's metadata/posters. `id` is resource identity;
@@ -118,70 +142,62 @@ export const updateCollection = createServerFn({ method: "POST" })
     }) => data,
   )
   .middleware([authMiddleware])
-  .handler(
-    async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.update", uid, async () => {
-        const api = await getDb();
-        return updateCollectionCore(api, {
-          uid,
-          id: data.id,
-          name: data.name,
-          description: data.description,
-          visibility: data.visibility,
-          coverPosterId: data.coverPosterId,
-          posterIds: data.posterIds,
-        });
+  .handler(async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.update", uid, async () => {
+      const api = await getDb();
+      return updateCollectionCore(api, {
+        uid,
+        id: data.id,
+        name: data.name,
+        description: data.description,
+        visibility: data.visibility,
+        coverPosterId: data.coverPosterId,
+        posterIds: data.posterIds,
       });
-    },
-  );
+    });
+  });
 
 /** Deletes a collection. Owner-only via the verified UID. */
 export const deleteCollection = createServerFn({ method: "POST" })
   .validator((data: { token: string; id: string }) => data)
   .middleware([authMiddleware])
-  .handler(
-    async ({ data, context }): Promise<SuccessBody<{ ok: true }> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.delete", uid, async () => {
-        const api = await getDb();
-        return deleteCollectionCore(api, { uid, id: data.id });
-      });
-    },
-  );
+  .handler(async ({ data, context }): Promise<SuccessBody<{ ok: true }> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.delete", uid, async () => {
+      const api = await getDb();
+      return deleteCollectionCore(api, { uid, id: data.id });
+    });
+  });
 
 /** Adds a poster to a collection. Owner-only via the verified UID. */
 export const addPosterToCollection = createServerFn({ method: "POST" })
   .validator((data: { token: string; collectionId: string; posterId: string }) => data)
   .middleware([authMiddleware])
-  .handler(
-    async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.addPoster", uid, async () => {
-        const api = await getDb();
-        return addPosterToCollectionCore(api, {
-          uid,
-          collectionId: data.collectionId,
-          posterId: data.posterId,
-        });
+  .handler(async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.addPoster", uid, async () => {
+      const api = await getDb();
+      return addPosterToCollectionCore(api, {
+        uid,
+        collectionId: data.collectionId,
+        posterId: data.posterId,
       });
-    },
-  );
+    });
+  });
 
 /** Removes a poster from a collection. Owner-only via the verified UID. */
 export const removePosterFromCollection = createServerFn({ method: "POST" })
   .validator((data: { token: string; collectionId: string; posterId: string }) => data)
   .middleware([authMiddleware])
-  .handler(
-    async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
-      const uid = requireUid(context);
-      return withEnvelope("collections.removePoster", uid, async () => {
-        const api = await getDb();
-        return removePosterFromCollectionCore(api, {
-          uid,
-          collectionId: data.collectionId,
-          posterId: data.posterId,
-        });
+  .handler(async ({ data, context }): Promise<SuccessBody<UserCollection> | ErrorResponseBody> => {
+    const uid = requireUid(context);
+    return withEnvelope("collections.removePoster", uid, async () => {
+      const api = await getDb();
+      return removePosterFromCollectionCore(api, {
+        uid,
+        collectionId: data.collectionId,
+        posterId: data.posterId,
       });
-    },
-  );
+    });
+  });
