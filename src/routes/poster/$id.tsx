@@ -76,7 +76,7 @@ function PosterDetailPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col"
+      className="min-h-screen flex flex-col max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden"
       style={{ backgroundColor: "#000000", color: "#F5F5F5" }}
     >
       <Header showSearch={false} />

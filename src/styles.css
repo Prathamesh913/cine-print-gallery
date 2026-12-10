@@ -9,19 +9,32 @@
    properties must live on the document root to reach it. */
 :root {
   --rounded-drawer-z-index: 50;
-  --rounded-drawer-background: #1c1c1c;
+  --rounded-drawer-background: #000000;
   --rounded-drawer-surface: #1c1c1c;
   --rounded-drawer-text: #f5f5f5;
   --rounded-drawer-close-surface: #262626;
   --rounded-drawer-accent: #ff6b6b;
-  /* Full-bleed sheet: the drawer spans the screen width. */
-  --rd-inset: 0px;
 }
 
-/* Keep Safari's chrome sampling the sheet colour while the lightbox is open. */
-html.lightbox-open,
-html.lightbox-open body {
-  background-color: #1c1c1c;
+/* Match Skywt2003/rounded-drawer's root-document shell on mobile while the
+   lightbox is open: unscrolled body with an independent 100dvh container and
+   no position:fixed bottom elements, so iOS Safari composites the sheet beneath
+   the translucent toolbar instead of painting a solid color extension. */
+@media (max-width: 767px) {
+  html.lightbox-open body {
+    position: relative;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #000000;
+  }
+}
+
+/* Keep the 2-column action grid padded inside the sheet even in Bottom
+   toolbar mode on narrow iPhones where toolbarSideInset equals --rd-inset. */
+.rd-screen-aligned .lightbox-drawer-footer {
+  inset-inline: max(16px, calc(var(--rd-toolbar-side-inset, 32px) - var(--rd-inset)));
 }
 
 @custom-variant dark (&:is(.dark *));

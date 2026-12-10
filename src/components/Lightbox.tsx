@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Heart,
@@ -120,6 +120,27 @@ const FilmReelIcon = ({
     <line x1="60" y1="40" x2="75.5" y2="24.5" strokeWidth="5" />
   </svg>
 );
+
+function MobileViewportLock({ resetKey }: { resetKey: string }) {
+  useLayoutEffect(() => {
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const prevScrollY = window.scrollY;
+    const root = document.documentElement;
+    root.classList.add("lightbox-open");
+    if (prevScrollY > 0) window.scrollTo(0, 0);
+    return () => {
+      root.classList.remove("lightbox-open");
+      if (prevScrollY > 0) window.scrollTo(0, prevScrollY);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
+  }, [resetKey]);
+
+  return null;
+}
 
 interface Props {
   poster: Poster | null;
@@ -246,7 +267,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     }
   }, [!!poster]);
 
-  // Keyboard events
+  // Desktop still locks body overflow directly; mobile uses html.lightbox-open
+  // (via MobileViewportLock) so body locks without breaking rounded-drawer.
   useEffect(() => {
     if (!poster) return;
     const onKey = (e: KeyboardEvent) => {
@@ -264,37 +286,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     const mobile = window.matchMedia("(max-width: 767px)");
-    // Overflow hidden clips painting into Safari’s overlay toolbar band.
     if (!mobile.matches) document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
   }, [poster, prevPoster, nextPoster, onNavigate]);
-
-  // Safari’s floating chrome samples html/body and theme-color, not position:fixed
-  // layers that stop at 100svh. Keep those fills on the sheet colour while open.
-  useEffect(() => {
-    if (!poster || !visible) return;
-    const mobile = window.matchMedia("(max-width: 767px)");
-    if (!mobile.matches) return;
-    const root = document.documentElement;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const previousTheme = meta?.getAttribute("content") ?? "#000000";
-    root.classList.add("lightbox-open");
-    meta?.setAttribute("content", "#1c1c1c");
-    return () => {
-      root.classList.remove("lightbox-open");
-      meta?.setAttribute("content", previousTheme);
-    };
-  }, [poster, visible]);
-
-  // iphone-geometry expects an unscrolled document origin (see rounded-drawer README).
-  useEffect(() => {
-    if (!poster || !visible) return;
-    if (!window.matchMedia("(max-width: 767px)").matches) return;
-    window.scrollTo(0, 0);
-  }, [poster, visible, showDetails]);
 
   // Reset transient state on poster change
   const prevPosterIdRef = useRef<string | null>(null);
@@ -317,6 +314,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   }, [poster]);
 
   const handleClose = () => {
+    setShowDetails(false);
     setVisible(false);
     setTimeout(onClose, 200);
   };
@@ -433,9 +431,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   return (
     <div
       onClick={handleClose}
-      className="lightbox-root fixed inset-x-0 top-0 z-50 flex h-[100svh] items-center justify-center overflow-hidden md:inset-0 md:h-auto md:overflow-y-auto px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
+      className="lightbox-root absolute inset-x-0 top-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-black md:fixed md:inset-0 md:z-50 md:h-auto md:max-h-none md:items-center md:justify-center md:overflow-y-auto md:bg-black/95 px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
       style={{
-        backgroundColor: "rgba(0,0,0,0.95)",
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
       }}
@@ -443,7 +440,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       <button
         onClick={handleClose}
         aria-label="Close"
-        className="fixed right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-[#F5F5F5] backdrop-blur transition-transform duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/20 active:scale-90"
+        className="absolute md:fixed right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-[#F5F5F5] backdrop-blur transition-transform duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/20 active:scale-90"
       >
         <X size={20} />
       </button>
@@ -451,12 +448,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       <div
         key={poster.id}
         onClick={(e) => e.stopPropagation()}
-        className={`grid w-full h-full md:h-auto max-w-6xl gap-6 md:grid-cols-[3fr_2fr] ${
+        className={`grid min-h-0 flex-1 w-full md:flex-none md:h-auto max-w-6xl gap-6 md:grid-cols-[3fr_2fr] ${
           skipAnimation ? "" : "animate-in fade-in zoom-in-95 duration-200 ease-out"
         }`}
       >
         <div
-          className="flex flex-col items-center justify-center w-full h-full md:h-auto py-4 md:py-0"
+          className="flex flex-col items-center justify-center w-full h-full md:h-auto px-4 py-3 md:p-0"
           onTouchStart={handlePosterTouchStart}
           onTouchMove={handlePosterTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -477,7 +474,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             )}
 
             <div
-              className={`relative flex items-center justify-center aspect-[2/3] max-h-[calc(100vh-120px)] md:max-h-[85vh] w-full max-w-[56.67vh] transition-transform duration-200 ease-[var(--ease-out)] rounded-xl ${
+              className={`relative flex items-center justify-center aspect-[2/3] max-h-[calc(100dvh-140px)] md:max-h-[85vh] w-full max-w-[56.67vh] transition-transform duration-200 ease-[var(--ease-out)] rounded-xl ${
                 imageStatus !== "loaded"
                   ? "bg-white/[0.05] border border-white/5"
                   : "border border-transparent"
@@ -493,7 +490,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                 onError={() => markImage("error")}
                 onTerminalError={() => markImage("error")}
                 onClick={() => setZoom((z) => !z)}
-                className={`max-h-[calc(100vh-120px)] md:max-h-[85vh] w-full cursor-zoom-in rounded-lg object-contain transition-transform duration-200 ease-[var(--ease-out)] ${
+                className={`max-h-[calc(100dvh-140px)] md:max-h-[85vh] w-full cursor-zoom-in rounded-lg object-contain transition-transform duration-200 ease-[var(--ease-out)] ${
                   imageStatus === "loaded" ? "opacity-100 scale-100" : "opacity-0 scale-95"
                 }`}
                 style={zoom ? { transform: "scale(1.25)", cursor: "zoom-out" } : undefined}
@@ -793,56 +790,53 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       </div>
 
       {/* Mobile details sheet (rounded-drawer) */}
-      <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="md:hidden shrink-0 w-full" onClick={(e) => e.stopPropagation()}>
+        <MobileViewportLock resetKey={`${poster.id}:${showDetails}`} />
         <RoundedDrawerProvider>
-          <div
-            className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
-            style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
-          >
-            <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
-              <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
-                <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
-                <div className="flex w-full items-center justify-between">
-                  <div className="min-w-0 flex-1 pr-4">
-                    <span className="text-sm font-semibold text-[#F5F5F5]">{poster.title}</span>
-                    <span className="ml-2 text-xs text-white/55">{poster.year}</span>
-                  </div>
-                  <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    Details
-                    <span className="text-xs text-[#FF6B6B]">▲</span>
-                  </span>
+          <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
+            <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-b-0 border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
+              <div className="flex w-full items-center justify-between">
+                <div className="min-w-0 flex-1 pr-4">
+                  <span className="text-sm font-semibold text-[#F5F5F5]">{poster.title}</span>
+                  <span className="ml-2 text-xs text-white/55">{poster.year}</span>
                 </div>
-              </RoundedDrawerTrigger>
+                <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
+                  Details
+                  <span className="text-xs text-[#FF6B6B]">▲</span>
+                </span>
+              </div>
+            </RoundedDrawerTrigger>
 
-              <RoundedDrawerContent className="flex flex-col text-left">
-                <RoundedDrawerHeader
-                  className="text-left"
-                  style={{
-                    display: "flex",
-                    flexDirection: "row",
-                    alignItems: "flex-start",
-                    justifyContent: "space-between",
-                    gap: "1rem",
-                  }}
+            <RoundedDrawerContent className="flex flex-col text-left">
+              <RoundedDrawerHeader
+                className="text-left"
+                style={{
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                  gap: "1rem",
+                }}
+              >
+                <div className="min-w-0">
+                  <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
+                    {poster.title}
+                  </RoundedDrawerTitle>
+                  <RoundedDrawerDescription className="sr-only">
+                    {poster.title} ({poster.year}) details
+                  </RoundedDrawerDescription>
+                </div>
+                <RoundedDrawerClose
+                  aria-label="Close details"
+                  className="flex shrink-0 items-center gap-1.5 self-start text-[10px] font-mono uppercase tracking-wider text-white/55 transition-colors duration-150 hover:text-white"
                 >
-                  <div className="min-w-0">
-                    <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
-                      {poster.title}
-                    </RoundedDrawerTitle>
-                    <RoundedDrawerDescription className="sr-only">
-                      {poster.title} ({poster.year}) details
-                    </RoundedDrawerDescription>
-                  </div>
-                  <RoundedDrawerClose
-                    aria-label="Close details"
-                    className="flex shrink-0 items-center gap-1.5 self-start text-[10px] font-mono uppercase tracking-wider text-white/55 transition-colors duration-150 hover:text-white"
-                  >
-                    <span>Swipe down</span>
-                    <span className="text-[10px] text-[#FF6B6B]">▼</span>
-                  </RoundedDrawerClose>
-                </RoundedDrawerHeader>
+                  <span>Swipe down</span>
+                  <span className="text-[10px] text-[#FF6B6B]">▼</span>
+                </RoundedDrawerClose>
+              </RoundedDrawerHeader>
 
-                <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left pb-[calc(env(safe-area-inset-bottom,0px)+max(0px,var(--rd-screen-bottom,100dvh)-var(--rd-visible-bottom,100dvh))+7.5rem)]">
+              <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+5.25rem)]">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1062,13 +1056,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             )}
 
                   </div>
-                </RoundedDrawerBody>
-                <RoundedDrawerFooter className="border-t border-white/10 bg-[#1c1c1c] pt-3">
-                  {actionButtons}
-                </RoundedDrawerFooter>
-              </RoundedDrawerContent>
-            </RoundedDrawer>
-          </div>
+              </RoundedDrawerBody>
+              <RoundedDrawerFooter className="lightbox-drawer-footer border-t border-white/10 pt-3">
+                {actionButtons}
+              </RoundedDrawerFooter>
+            </RoundedDrawerContent>
+          </RoundedDrawer>
         </RoundedDrawerProvider>
       </div>
 
