@@ -2,11 +2,8 @@
 @source "../src";
 @import "tw-animate-css";
 
-/* Vendored rounded-drawer styles. Imported from the global stylesheet rather
-   than the component module: a side-effect CSS import there lands in a split
-   chunk that route pages never link, leaving the drawer unstyled in the
-   production build (works in dev, where Vite injects it). */
-@import "./components/ui/rounded-drawer/style.css";
+/* rounded-drawer: global bundle import (package sideEffects). */
+@import "rounded-drawer/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
