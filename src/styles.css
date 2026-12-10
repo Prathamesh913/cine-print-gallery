@@ -5,6 +5,25 @@
 /* rounded-drawer: global bundle import (package sideEffects). */
 @import "rounded-drawer/style.css";
 
+/* rounded-drawer theme. Its layer is portaled to <body>, so the custom
+   properties must live on the document root to reach it. */
+:root {
+  --rounded-drawer-z-index: 50;
+  --rounded-drawer-background: #1c1c1c;
+  --rounded-drawer-surface: #1c1c1c;
+  --rounded-drawer-text: #f5f5f5;
+  --rounded-drawer-close-surface: #262626;
+  --rounded-drawer-accent: #ff6b6b;
+  /* Full-bleed sheet: the drawer spans the screen width. */
+  --rd-inset: 0px;
+}
+
+/* Keep Safari's chrome sampling the sheet colour while the lightbox is open. */
+html.lightbox-open,
+html.lightbox-open body {
+  background-color: #1c1c1c;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

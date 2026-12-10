@@ -13,14 +13,16 @@ import { type Poster, slugifyArtist, isKnownArtistName } from "@/lib/posters";
 import { useSaved } from "@/lib/saved";
 import {
   RoundedDrawer,
+  RoundedDrawerBody,
   RoundedDrawerClose,
   RoundedDrawerContent,
+  RoundedDrawerDescription,
+  RoundedDrawerFooter,
   RoundedDrawerHeader,
   RoundedDrawerProvider,
   RoundedDrawerTitle,
   RoundedDrawerTrigger,
 } from "rounded-drawer";
-import { detectEnvironment, type IPhoneEnvironment } from "iphone-geometry";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
@@ -139,60 +141,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   // Exit animation state — keeps component mounted while fading out
   const [visible, setVisible] = useState(false);
 
-  // Mobile bottom sheet state & touch swipe tracking
+  // Mobile bottom sheet state
   const [showDetails, setShowDetails] = useState(false);
-  const [drawerEnvironment, setDrawerEnvironment] = useState<IPhoneEnvironment | null>(null);
   const touchStartYRef = useRef<number | null>(null);
-  const peekSwipeStartYRef = useRef<number | null>(null);
-  // A swipe that opens the sheet still ends in a synthesized click on iOS.
-  // The click's target is the common ancestor of the peek and the portaled
-  // sheet (body), which Base UI treats as an outside press and closes the
-  // sheet instantly. Swallow the first click in this window instead.
-  const suppressClickUntilRef = useRef(0);
-  const swipeOpenedRef = useRef(false);
-  const suppressClickAfterSwipe = () => {
-    suppressClickUntilRef.current = Date.now() + 350;
-  };
-  const finishSwipe = (event?: React.TouchEvent) => {
-    if (!swipeOpenedRef.current) return;
-    swipeOpenedRef.current = false;
-    suppressClickAfterSwipe();
-    event?.preventDefault();
-  };
 
-  useEffect(() => {
-    const guard = (event: MouseEvent) => {
-      if (Date.now() >= suppressClickUntilRef.current) return;
-      suppressClickUntilRef.current = 0;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    document.addEventListener("click", guard, true);
-    return () => document.removeEventListener("click", guard, true);
-  }, []);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartYRef.current = e.touches[0].clientY;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return;
-    const currentY = e.touches[0].clientY;
-    const deltaY = touchStartYRef.current - currentY;
-
-    if (deltaY > 50 && !showDetails) {
-      setShowDetails(true);
-      triggerHaptic();
-      touchStartYRef.current = null;
-    } else if (deltaY < -50 && showDetails) {
-      setShowDetails(false);
-      triggerHaptic();
-      touchStartYRef.current = null;
-    }
-  };
-
-  const handleTouchEnd = (event?: React.TouchEvent) => {
-    finishSwipe(event);
+  const handleTouchEnd = () => {
     touchStartYRef.current = null;
   };
 
@@ -200,18 +153,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     touchStartYRef.current = e.touches[0].clientY;
   };
 
+  // Swipe down on the poster still closes the lightbox; the sheet itself is
+  // opened and dismissed by rounded-drawer's own trigger and swipe handling.
   const handlePosterTouchMove = (e: React.TouchEvent) => {
     if (touchStartYRef.current === null) return;
-    const currentY = e.touches[0].clientY;
-    const deltaY = touchStartYRef.current - currentY;
-
-    if (deltaY > 50) {
-      swipeOpenedRef.current = true;
-      suppressClickAfterSwipe();
-      setShowDetails(true);
-      triggerHaptic();
-      touchStartYRef.current = null;
-    } else if (deltaY < -50) {
+    const deltaY = touchStartYRef.current - e.touches[0].clientY;
+    if (deltaY < -50) {
       handleClose();
       triggerHaptic();
       touchStartYRef.current = null;
@@ -347,10 +294,6 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     if (!poster || !visible) return;
     if (!window.matchMedia("(max-width: 767px)").matches) return;
     window.scrollTo(0, 0);
-    const refresh = () => setDrawerEnvironment(detectEnvironment());
-    refresh();
-    window.visualViewport?.addEventListener("resize", refresh);
-    return () => window.visualViewport?.removeEventListener("resize", refresh);
   }, [poster, visible, showDetails]);
 
   // Reset transient state on poster change
@@ -497,18 +440,6 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
         pointerEvents: visible ? "auto" : "none",
       }}
     >
-      {/* Mobile dimming overlay when details are open — 100svh so it cannot
-          paint into the overlay Safari toolbar the way inset-0 does. */}
-      <div
-        onClick={() => {
-          setShowDetails(false);
-          triggerHaptic();
-        }}
-        className={`fixed inset-x-0 top-0 z-20 h-[100svh] bg-black/60 transition-opacity duration-200 ease-[var(--ease-out)] md:hidden ${
-          showDetails ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-      />
-
       <button
         onClick={handleClose}
         aria-label="Close"
@@ -861,72 +792,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
         </div>
       </div>
 
-      {/* Mobile details bottom sheet (rounded drawer) */}
+      {/* Mobile details sheet (rounded-drawer) */}
       <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
-        <RoundedDrawerProvider environment={drawerEnvironment ?? undefined}>
-          {/*
-            rounded-drawer resolves its theme variables on the portal layer
-            (.rd-drawer-layer, a body child), so they have to live on an
-            ancestor of that layer. Inline styles on the popup are invisible to
-            it and fall back to the light theme (white sheet in light mode).
-          */}
-          <style>{`
-            html.lightbox-open,
-            html.lightbox-open body {
-              background-color: #1c1c1c !important;
-            }
-            :root {
-              --rounded-drawer-z-index: 50;
-              --rounded-drawer-background: #1c1c1c;
-              --rounded-drawer-surface: #1c1c1c;
-              --rounded-drawer-text: #f5f5f5;
-              --rounded-drawer-close-surface: #262626;
-              --rounded-drawer-accent: #ff6b6b;
-            }
-            html.lightbox-open .rd-drawer-layer {
-              height: 100lvh;
-              overflow: visible;
-            }
-            html.lightbox-open .rd-scrim {
-              height: 100svh;
-            }
-            .rd-drawer.lightbox-details-sheet {
-              background-color: var(--rounded-drawer-surface, #1c1c1c);
-            }
-          `}</style>
+        <RoundedDrawerProvider>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
           >
             <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
-              <RoundedDrawerTrigger
-                className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none"
-                // The peek advertises a swipe up; the drawer opens on tap, so
-                // honour an upward drag on the peek as well.
-                onTouchStart={(event) => {
-                  peekSwipeStartYRef.current = event.touches[0]?.clientY ?? null;
-                }}
-                onTouchMove={(event) => {
-                  const start = peekSwipeStartYRef.current;
-                  if (start === null) return;
-                  const current = event.touches[0]?.clientY;
-                  if (current !== undefined && start - current > 24) {
-                    peekSwipeStartYRef.current = null;
-                    swipeOpenedRef.current = true;
-                    suppressClickAfterSwipe();
-                    triggerHaptic();
-                    setShowDetails(true);
-                  }
-                }}
-                onTouchEnd={(event) => {
-                  finishSwipe(event);
-                  peekSwipeStartYRef.current = null;
-                }}
-                onTouchCancel={() => {
-                  swipeOpenedRef.current = false;
-                  peekSwipeStartYRef.current = null;
-                }}
-              >
+              <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
                 <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
                 <div className="flex w-full items-center justify-between">
                   <div className="min-w-0 flex-1 pr-4">
@@ -934,25 +808,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                     <span className="ml-2 text-xs text-white/55">{poster.year}</span>
                   </div>
                   <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    Swipe up
+                    Details
                     <span className="text-xs text-[#FF6B6B]">▲</span>
                   </span>
                 </div>
               </RoundedDrawerTrigger>
 
-              <RoundedDrawerContent
-                className="lightbox-details-sheet text-left"
-                style={{
-                  "--rd-inset": "0px",
-                  display: "flex",
-                  flexDirection: "column",
-                  textAlign: "left",
-                  height: "auto",
-                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
-                  paddingBottom:
-                    "max(28px, calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)), calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px))",
-                } as React.CSSProperties}
-              >
+              <RoundedDrawerContent className="flex flex-col text-left">
                 <RoundedDrawerHeader
                   className="text-left"
                   style={{
@@ -967,6 +829,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                     <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
                       {poster.title}
                     </RoundedDrawerTitle>
+                    <RoundedDrawerDescription className="sr-only">
+                      {poster.title} ({poster.year}) details
+                    </RoundedDrawerDescription>
                   </div>
                   <RoundedDrawerClose
                     aria-label="Close details"
@@ -977,7 +842,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left">
+                <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left pb-[calc(env(safe-area-inset-bottom,0px)+max(0px,var(--rd-screen-bottom,100dvh)-var(--rd-visible-bottom,100dvh))+7.5rem)]">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1197,10 +1062,10 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             )}
 
                   </div>
-                </div>
-                <div className="mt-2 shrink-0 border-t border-white/10 pt-3 text-left">
+                </RoundedDrawerBody>
+                <RoundedDrawerFooter className="border-t border-white/10 bg-[#1c1c1c] pt-3">
                   {actionButtons}
-                </div>
+                </RoundedDrawerFooter>
               </RoundedDrawerContent>
             </RoundedDrawer>
           </div>
