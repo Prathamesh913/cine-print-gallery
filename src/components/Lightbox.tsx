@@ -141,6 +141,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   // Mobile bottom sheet state & touch swipe tracking
   const [showDetails, setShowDetails] = useState(false);
   const touchStartYRef = useRef<number | null>(null);
+  const peekSwipeStartYRef = useRef<number | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartYRef.current = e.touches[0].clientY;
@@ -341,6 +342,87 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       setTimeout(() => setCopied(false), 1500);
     } catch {}
   };
+
+  const actionButtons = (
+            <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:flex sm:w-auto sm:flex-row sm:items-stretch">
+              <button
+                onClick={() => {
+                  const wasSaved = saved;
+                  toggle(poster.id);
+                  if (!wasSaved) {
+                    play("chime");
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
+                style={{
+                  backgroundColor: saved ? "#FF6B6B" : "transparent",
+                  color: saved ? "#121212" : "#F5F5F5",
+                  border: `1px solid ${saved ? "#FF6B6B" : "rgba(255,255,255,0.15)"}`,
+                }}
+              >
+                <Heart size={16} fill={saved ? "#121212" : "none"} />
+                {saved ? "Pinned" : "Pin it"}
+              </button>
+
+              <button
+                onClick={() => setCollectionOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+              >
+                <FolderPlus size={16} />
+                Collection
+              </button>
+              <button
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+              >
+                <Share2 size={16} />
+                Share
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    aria-label="More poster actions"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+                  >
+                    <MoreHorizontal size={16} />
+                    More
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
+                >
+                  {downloadSources.length > 0 && (
+                    <>
+                      <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-white/50">
+                        Download
+                      </DropdownMenuLabel>
+                      {downloadSources.map((source) => (
+                        <DropdownMenuItem key={source.kind} asChild>
+                          <a
+                            href={posterDownloadHref(poster!.id, source.kind)}
+                            aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
+                            className="flex-col items-start gap-0.5 py-2"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Download size={16} />
+                              {source.kind === "original" ? "Original poster" : "Optimized poster"}
+                            </span>
+                            <span className="pl-6 text-xs text-white/50">
+                              {source.kind === "original"
+                                ? "JPEG/PNG · original quality"
+                                : "WebP · smaller file"}
+                            </span>
+                          </a>
+                        </DropdownMenuItem>
+                      ))}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+  );
 
   // Skip content animation when navigating via keyboard (instant) per none-keyboard-navigation rule
   const skipAnimation = keyboardNavRef.current;
@@ -713,97 +795,56 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </p>
             )}
 
-            <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:flex sm:w-auto sm:flex-row sm:items-stretch">
-              <button
-                onClick={() => {
-                  const wasSaved = saved;
-                  toggle(poster.id);
-                  if (!wasSaved) {
-                    play("chime");
-                  }
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
-                style={{
-                  backgroundColor: saved ? "#FF6B6B" : "transparent",
-                  color: saved ? "#121212" : "#F5F5F5",
-                  border: `1px solid ${saved ? "#FF6B6B" : "rgba(255,255,255,0.15)"}`,
-                }}
-              >
-                <Heart size={16} fill={saved ? "#121212" : "none"} />
-                {saved ? "Pinned" : "Pin it"}
-              </button>
-
-              <button
-                onClick={() => setCollectionOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <FolderPlus size={16} />
-                Collection
-              </button>
-              <button
-                onClick={() => setShareOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <Share2 size={16} />
-                Share
-              </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    aria-label="More poster actions"
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-                  >
-                    <MoreHorizontal size={16} />
-                    More
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
-                >
-                  {downloadSources.length > 0 && (
-                    <>
-                      <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-white/50">
-                        Download
-                      </DropdownMenuLabel>
-                      {downloadSources.map((source) => (
-                        <DropdownMenuItem key={source.kind} asChild>
-                          <a
-                            href={posterDownloadHref(poster!.id, source.kind)}
-                            aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
-                            className="flex-col items-start gap-0.5 py-2"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Download size={16} />
-                              {source.kind === "original" ? "Original poster" : "Optimized poster"}
-                            </span>
-                            <span className="pl-6 text-xs text-white/50">
-                              {source.kind === "original"
-                                ? "JPEG/PNG · original quality"
-                                : "WebP · smaller file"}
-                            </span>
-                          </a>
-                        </DropdownMenuItem>
-                      ))}
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+{actionButtons}
         </div>
       </div>
 
       {/* Mobile details bottom sheet (rounded drawer) */}
       <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
         <RoundedDrawerProvider>
-          <style>{`:root { --rounded-drawer-z-index: 50; }`}</style>
+          {/*
+            rounded-drawer resolves its theme variables on the portal layer
+            (.rd-drawer-layer, a body child), so they have to live on an
+            ancestor of that layer. Inline styles on the popup are invisible to
+            it and fall back to the light theme (white sheet in light mode).
+          */}
+          <style>{`:root {
+            --rounded-drawer-z-index: 50;
+            --rounded-drawer-background: #1c1c1c;
+            --rounded-drawer-surface: #1c1c1c;
+            --rounded-drawer-text: #f5f5f5;
+            --rounded-drawer-close-surface: #262626;
+            --rounded-drawer-accent: #ff6b6b;
+          }`}</style>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
           >
             <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
-              <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
+              <RoundedDrawerTrigger
+                className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none"
+                // The peek advertises a swipe up; the drawer opens on tap, so
+                // honour an upward drag on the peek as well.
+                onTouchStart={(event) => {
+                  peekSwipeStartYRef.current = event.touches[0]?.clientY ?? null;
+                }}
+                onTouchMove={(event) => {
+                  const start = peekSwipeStartYRef.current;
+                  if (start === null) return;
+                  const current = event.touches[0]?.clientY;
+                  if (current !== undefined && start - current > 24) {
+                    peekSwipeStartYRef.current = null;
+                    triggerHaptic();
+                    setShowDetails(true);
+                  }
+                }}
+                onTouchEnd={() => {
+                  peekSwipeStartYRef.current = null;
+                }}
+                onTouchCancel={() => {
+                  peekSwipeStartYRef.current = null;
+                }}
+              >
                 <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
                 <div className="flex w-full items-center justify-between">
                   <div className="min-w-0 flex-1 pr-4">
@@ -819,24 +860,30 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               <RoundedDrawerContent
                 style={{
-                  "--rd-sheet-size": "min(85dvh, calc(100dvh - 32px))",
-                  "--rounded-drawer-background": "#1c1c1c",
-                  "--rounded-drawer-surface": "#1c1c1c",
-                  "--rounded-drawer-text": "#F5F5F5",
-                  "--rounded-drawer-close-surface": "#262626",
-                  "--rounded-drawer-accent": "#FF6B6B",
                   height: "auto",
                   maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   display: "flex",
                   flexDirection: "column",
+                  // The sheet surface runs under Safari's bottom toolbar; keep
+                  // the pinned actions above the visible toolbar edge.
+                  paddingBottom:
+                    "calc(28px + max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)))",
                 } as React.CSSProperties}
               >
-                <RoundedDrawerHeader className="flex items-start justify-between gap-4 text-left">
+                <RoundedDrawerHeader
+                  className="text-left"
+                  style={{
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: "1rem",
+                  }}
+                >
                   <div className="min-w-0">
                     <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
                       {poster.title}
                     </RoundedDrawerTitle>
-                    <p className="mt-1 text-sm text-white/70">{poster.year}</p>
                   </div>
                   <RoundedDrawerClose
                     aria-label="Close details"
@@ -847,15 +894,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2 text-left">
+                <div
+                  className="min-h-0 overflow-y-auto overscroll-contain px-1 text-left"
+                  style={{ flex: "0 1 auto" }}
+                >
                   <div className="flex flex-col gap-4">
             <div>
-              <div className="hidden md:flex items-start justify-between gap-4">
-                <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] sm:text-4xl flex-1 font-heading">
-                  {poster.title}
-                </h2>
-              </div>
-              <div className="mt-0 md:mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
                 <span className="font-medium text-white/80">{poster.year}</span>
                 {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
                   poster.collectionName ||
@@ -1071,85 +1116,10 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </p>
             )}
 
-            <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:flex sm:w-auto sm:flex-row sm:items-stretch">
-              <button
-                onClick={() => {
-                  const wasSaved = saved;
-                  toggle(poster.id);
-                  if (!wasSaved) {
-                    play("chime");
-                  }
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
-                style={{
-                  backgroundColor: saved ? "#FF6B6B" : "transparent",
-                  color: saved ? "#121212" : "#F5F5F5",
-                  border: `1px solid ${saved ? "#FF6B6B" : "rgba(255,255,255,0.15)"}`,
-                }}
-              >
-                <Heart size={16} fill={saved ? "#121212" : "none"} />
-                {saved ? "Pinned" : "Pin it"}
-              </button>
-
-              <button
-                onClick={() => setCollectionOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <FolderPlus size={16} />
-                Collection
-              </button>
-              <button
-                onClick={() => setShareOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <Share2 size={16} />
-                Share
-              </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    aria-label="More poster actions"
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-                  >
-                    <MoreHorizontal size={16} />
-                    More
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
-                >
-                  {downloadSources.length > 0 && (
-                    <>
-                      <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-white/50">
-                        Download
-                      </DropdownMenuLabel>
-                      {downloadSources.map((source) => (
-                        <DropdownMenuItem key={source.kind} asChild>
-                          <a
-                            href={posterDownloadHref(poster!.id, source.kind)}
-                            aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
-                            className="flex-col items-start gap-0.5 py-2"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Download size={16} />
-                              {source.kind === "original" ? "Original poster" : "Optimized poster"}
-                            </span>
-                            <span className="pl-6 text-xs text-white/50">
-                              {source.kind === "original"
-                                ? "JPEG/PNG · original quality"
-                                : "WebP · smaller file"}
-                            </span>
-                          </a>
-                        </DropdownMenuItem>
-                      ))}
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
                   </div>
+                </div>
+                <div className="shrink-0 border-t border-white/10 pt-3 text-left">
+                  {actionButtons}
                 </div>
               </RoundedDrawerContent>
             </RoundedDrawer>
