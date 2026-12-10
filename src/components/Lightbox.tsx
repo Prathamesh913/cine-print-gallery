@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type Poster, slugifyArtist, isKnownArtistName } from "@/lib/posters";
 import { useSaved } from "@/lib/saved";
+import { subscribeEnvironment } from "iphone-geometry";
 import {
   RoundedDrawer,
   RoundedDrawerBody,
@@ -22,6 +23,7 @@ import {
   RoundedDrawerProvider,
   RoundedDrawerTitle,
   RoundedDrawerTrigger,
+  canRenderUnderToolbar,
 } from "rounded-drawer";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
@@ -142,6 +144,20 @@ function MobileViewportLock({ resetKey }: { resetKey: string }) {
   return null;
 }
 
+function usePeekBottomRadius(): number {
+  const [radius, setRadius] = useState(24);
+  useLayoutEffect(() => {
+    return subscribeEnvironment((env) => {
+      if (canRenderUnderToolbar(env) && env.device.radius !== null) {
+        setRadius(Math.max(0, env.device.radius - 8));
+      } else {
+        setRadius(24);
+      }
+    });
+  }, []);
+  return radius;
+}
+
 interface Props {
   poster: Poster | null;
   posters?: Poster[];
@@ -164,6 +180,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
   // Mobile bottom sheet state
   const [showDetails, setShowDetails] = useState(false);
+  const peekBottomRadius = usePeekBottomRadius();
   const touchStartYRef = useRef<number | null>(null);
 
   const handleTouchEnd = () => {
@@ -431,7 +448,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   return (
     <div
       onClick={handleClose}
-      className="lightbox-root absolute inset-x-0 top-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-black md:fixed md:inset-0 md:z-50 md:h-auto md:max-h-none md:items-center md:justify-center md:overflow-y-auto md:bg-black/95 px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
+      className="lightbox-root absolute inset-x-0 top-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col bg-black md:fixed md:inset-0 md:z-50 md:h-auto md:max-h-none md:items-center md:justify-center md:overflow-y-auto md:bg-black/95 px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
       style={{
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
@@ -448,7 +465,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       <div
         key={poster.id}
         onClick={(e) => e.stopPropagation()}
-        className={`grid min-h-0 flex-1 w-full md:flex-none md:h-auto max-w-6xl gap-6 md:grid-cols-[3fr_2fr] ${
+        className={`grid min-h-0 flex-1 w-full overflow-hidden pb-[76px] md:flex-none md:h-auto md:overflow-visible md:pb-0 max-w-6xl gap-6 md:grid-cols-[3fr_2fr] ${
           skipAnimation ? "" : "animate-in fade-in zoom-in-95 duration-200 ease-out"
         }`}
       >
@@ -790,11 +807,21 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       </div>
 
       {/* Mobile details sheet (rounded-drawer) */}
-      <div className="md:hidden shrink-0 w-full" onClick={(e) => e.stopPropagation()}>
+      <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
         <MobileViewportLock resetKey={`${poster.id}:${showDetails}`} />
         <RoundedDrawerProvider>
           <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
-            <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-b-0 border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
+            <RoundedDrawerTrigger
+              className="pointer-events-auto absolute z-10 bg-[#1c1c1c] px-6 pt-3 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-[opacity,transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none data-[popup-open]:opacity-0"
+              style={{
+                left: "var(--rd-inset, 8px)",
+                right: "var(--rd-inset, 8px)",
+                bottom: "calc(100dvh - var(--rd-screen-bottom, 100dvh) + var(--rd-inset, 8px))",
+                paddingBottom:
+                  "calc(max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-inset, 8px) - var(--rd-visible-bottom, 100dvh) + env(safe-area-inset-bottom, 0px)) + 0.875rem)",
+                borderRadius: `24px 24px ${peekBottomRadius}px ${peekBottomRadius}px`,
+              }}
+            >
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
               <div className="flex w-full items-center justify-between">
                 <div className="min-w-0 flex-1 pr-4">
