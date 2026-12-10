@@ -141,6 +141,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   // Mobile bottom sheet state & touch swipe tracking
   const [showDetails, setShowDetails] = useState(false);
   const touchStartYRef = useRef<number | null>(null);
+  const peekSwipeStartYRef = useRef<number | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartYRef.current = e.touches[0].clientY;
@@ -820,7 +821,30 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
           >
             <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
-              <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
+              <RoundedDrawerTrigger
+                className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none"
+                // The peek advertises a swipe up; the drawer opens on tap, so
+                // honour an upward drag on the peek as well.
+                onTouchStart={(event) => {
+                  peekSwipeStartYRef.current = event.touches[0]?.clientY ?? null;
+                }}
+                onTouchMove={(event) => {
+                  const start = peekSwipeStartYRef.current;
+                  if (start === null) return;
+                  const current = event.touches[0]?.clientY;
+                  if (current !== undefined && start - current > 24) {
+                    peekSwipeStartYRef.current = null;
+                    triggerHaptic();
+                    setShowDetails(true);
+                  }
+                }}
+                onTouchEnd={() => {
+                  peekSwipeStartYRef.current = null;
+                }}
+                onTouchCancel={() => {
+                  peekSwipeStartYRef.current = null;
+                }}
+              >
                 <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
                 <div className="flex w-full items-center justify-between">
                   <div className="min-w-0 flex-1 pr-4">
