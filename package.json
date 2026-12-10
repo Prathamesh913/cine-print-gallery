@@ -3,6 +3,13 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^10.9.4",
+      "onFail": "warn"
+    }
+  },
   "scripts": {
     "prebuild": "node scripts/extract-palettes.js && tsx scripts/generate-sitemap.ts",
     "dev": "vite dev",
