@@ -144,6 +144,32 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   const [drawerEnvironment, setDrawerEnvironment] = useState<IPhoneEnvironment | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const peekSwipeStartYRef = useRef<number | null>(null);
+  // A swipe that opens the sheet still ends in a synthesized click on iOS.
+  // The click's target is the common ancestor of the peek and the portaled
+  // sheet (body), which Base UI treats as an outside press and closes the
+  // sheet instantly. Swallow the first click in this window instead.
+  const suppressClickUntilRef = useRef(0);
+  const swipeOpenedRef = useRef(false);
+  const suppressClickAfterSwipe = () => {
+    suppressClickUntilRef.current = Date.now() + 350;
+  };
+  const finishSwipe = (event?: React.TouchEvent) => {
+    if (!swipeOpenedRef.current) return;
+    swipeOpenedRef.current = false;
+    suppressClickAfterSwipe();
+    event?.preventDefault();
+  };
+
+  useEffect(() => {
+    const guard = (event: MouseEvent) => {
+      if (Date.now() >= suppressClickUntilRef.current) return;
+      suppressClickUntilRef.current = 0;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener("click", guard, true);
+    return () => document.removeEventListener("click", guard, true);
+  }, []);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartYRef.current = e.touches[0].clientY;
@@ -165,7 +191,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     }
   };
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (event?: React.TouchEvent) => {
+    finishSwipe(event);
     touchStartYRef.current = null;
   };
 
@@ -179,6 +206,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     const deltaY = touchStartYRef.current - currentY;
 
     if (deltaY > 50) {
+      swipeOpenedRef.current = true;
+      suppressClickAfterSwipe();
       setShowDetails(true);
       triggerHaptic();
       touchStartYRef.current = null;
@@ -883,14 +912,18 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   const current = event.touches[0]?.clientY;
                   if (current !== undefined && start - current > 24) {
                     peekSwipeStartYRef.current = null;
+                    swipeOpenedRef.current = true;
+                    suppressClickAfterSwipe();
                     triggerHaptic();
                     setShowDetails(true);
                   }
                 }}
-                onTouchEnd={() => {
+                onTouchEnd={(event) => {
+                  finishSwipe(event);
                   peekSwipeStartYRef.current = null;
                 }}
                 onTouchCancel={() => {
+                  swipeOpenedRef.current = false;
                   peekSwipeStartYRef.current = null;
                 }}
               >
