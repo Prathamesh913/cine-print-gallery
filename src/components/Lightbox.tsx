@@ -319,29 +319,20 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     const previousHtml = document.documentElement.style.backgroundColor;
     document.body.style.backgroundColor = "#1c1c1c";
     document.documentElement.style.backgroundColor = "#1c1c1c";
-
-    const syncViewport = () => {
-      const vv = window.visualViewport;
-      if (!vv) return;
-      const visibleBottom = vv.offsetTop + vv.height;
-      const bleed = Math.max(0, window.innerHeight - visibleBottom);
-      document.documentElement.style.setProperty("--lightbox-visible-bottom", `${visibleBottom}px`);
-      document.documentElement.style.setProperty("--lightbox-toolbar-bleed", `${bleed}px`);
-    };
-    syncViewport();
-    window.visualViewport?.addEventListener("resize", syncViewport);
-    window.visualViewport?.addEventListener("scroll", syncViewport);
-
     return () => {
-      window.visualViewport?.removeEventListener("resize", syncViewport);
-      window.visualViewport?.removeEventListener("scroll", syncViewport);
       document.documentElement.classList.remove("lightbox-sheet-open");
-      document.documentElement.style.removeProperty("--lightbox-visible-bottom");
-      document.documentElement.style.removeProperty("--lightbox-toolbar-bleed");
       document.body.style.backgroundColor = previousBody;
       document.documentElement.style.backgroundColor = previousHtml;
     };
   }, [showDetails]);
+
+  // iphone-geometry expects an unscrolled document origin (see rounded-drawer README).
+  useEffect(() => {
+    if (!poster || !visible) return;
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      window.scrollTo(0, 0);
+    }
+  }, [poster, visible]);
 
   // Reset transient state on poster change
   const prevPosterIdRef = useRef<string | null>(null);
@@ -850,14 +841,6 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
         </div>
       </div>
 
-      {showDetails && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[51] bg-[#1c1c1c] md:hidden"
-          style={{ height: "var(--lightbox-toolbar-bleed, env(safe-area-inset-bottom, 0px))" }}
-        />
-      )}
-
       {/* Mobile details bottom sheet (rounded drawer) */}
       <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
         <RoundedDrawerProvider>
@@ -876,7 +859,14 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             --rounded-drawer-accent: #ff6b6b;
           }
           :root.lightbox-sheet-open .rd-scrim {
-            height: var(--lightbox-visible-bottom, var(--rd-visible-bottom, 100dvh));
+            height: var(--rd-visible-bottom, 100dvh);
+          }
+          .lightbox-toolbar-bleed {
+            height: max(
+              calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)),
+              calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)),
+              env(safe-area-inset-bottom, 34px)
+            );
           }
           :root.drawer-under-toolbar:has(.rd-status-bar-tint[data-open]) body {
             background-color: #1c1c1c;
@@ -892,6 +882,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             inset: auto;
             width: 100%;
           }`}</style>
+          {showDetails && (
+            <div
+              aria-hidden
+              className="lightbox-toolbar-bleed pointer-events-none fixed inset-x-0 bottom-0 z-[51] bg-[#1c1c1c]"
+            />
+          )}
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
@@ -943,7 +939,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   height: "auto",
                   paddingBottom:
-                    "max(28px, var(--lightbox-toolbar-bleed, 0px), calc(max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)) + env(safe-area-inset-bottom, 0px)))",
+                    "max(28px, calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)), calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px))",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
