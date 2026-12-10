@@ -20,7 +20,7 @@ import {
   RoundedDrawerTitle,
   RoundedDrawerTrigger,
   RoundedDrawerFooter,
-} from "@/components/ui/rounded-drawer";
+} from "rounded-drawer";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
@@ -861,33 +861,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           :root.lightbox-sheet-open .rd-scrim {
             height: var(--rd-visible-bottom, 100dvh);
           }
-          .lightbox-toolbar-bleed {
-            height: max(
-              calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)),
-              calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)),
-              env(safe-area-inset-bottom, 34px)
-            );
-          }
           :root.drawer-under-toolbar:has(.rd-status-bar-tint[data-open]) body {
             background-color: #1c1c1c;
           }
-          .rd-drawer.lightbox-details-sheet {
-            background-color: var(--rounded-drawer-surface, #1c1c1c);
-          }
           :root.drawer-under-toolbar .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
             inset-inline: 24px;
-          }
-          .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
-            position: static;
-            inset: auto;
-            width: 100%;
           }`}</style>
-          {showDetails && (
-            <div
-              aria-hidden
-              className="lightbox-toolbar-bleed pointer-events-none fixed inset-x-0 bottom-0 z-[51] bg-[#1c1c1c]"
-            />
-          )}
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
@@ -931,15 +910,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </RoundedDrawerTrigger>
 
               <RoundedDrawerContent
-                className="lightbox-details-sheet"
+                className="lightbox-details-sheet text-left"
                 style={{
                   "--rd-inset": "0px",
                   display: "flex",
                   flexDirection: "column",
-                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
-                  height: "auto",
-                  paddingBottom:
-                    "max(28px, calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)), calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px))",
+                  textAlign: "left",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
@@ -966,7 +942,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-32 text-left">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1187,7 +1163,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
                 </div>
-                <RoundedDrawerFooter className="mt-2 shrink-0 border-t border-white/10 pt-3 text-left">
+                <RoundedDrawerFooter className="border-t border-white/10 pt-3 text-left">
                   {actionButtons}
                 </RoundedDrawerFooter>
               </RoundedDrawerContent>
