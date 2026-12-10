@@ -11,6 +11,15 @@ import {
 } from "lucide-react";
 import { type Poster, slugifyArtist, isKnownArtistName } from "@/lib/posters";
 import { useSaved } from "@/lib/saved";
+import {
+  RoundedDrawer,
+  RoundedDrawerClose,
+  RoundedDrawerContent,
+  RoundedDrawerHeader,
+  RoundedDrawerProvider,
+  RoundedDrawerTitle,
+  RoundedDrawerTrigger,
+} from "@/components/ui/rounded-drawer";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
@@ -480,65 +489,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           )}
         </div>
 
-        <div
-          className={`
-            fixed bottom-0 left-0 right-0 z-30 bg-[#1c1c1c] border-t border-white/15 rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.6)] 
-            transition-transform duration-300 ease-[var(--ease-out)] flex flex-col max-h-[85vh]
-            md:relative md:bottom-auto md:left-auto md:right-auto md:z-auto md:bg-transparent md:border-none md:rounded-none md:shadow-none md:max-h-none md:transition-none md:translate-y-0
-            ${showDetails ? "translate-y-0" : "translate-y-[calc(100%-80px)]"}
-          `}
-        >
-          {/* Bottom Sheet Grab Header (visible on mobile only) */}
-          <div
-            onClick={() => {
-              setShowDetails(!showDetails);
-              triggerHaptic();
-            }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            className={`flex flex-col items-center cursor-pointer md:hidden shrink-0 select-none ${
-              showDetails ? "py-2.5" : "py-3.5 px-6 border-b border-white/[0.03]"
-            }`}
-          >
-            {/* Grab Handle */}
-            <div className="w-12 h-1.5 rounded-full bg-white/15" />
-
-            {/* Peek Title & Arrow */}
-            {!showDetails && (
-              <div className="flex items-center justify-between w-full mt-3 animate-in fade-in duration-200">
-                <div className="truncate flex-1 pr-4">
-                  <span className="text-sm font-semibold text-[#F5F5F5]">{poster.title}</span>
-                  <span className="text-xs text-white/55 ml-2">{poster.year}</span>
-                </div>
-                <span className="text-[10px] font-mono tracking-wider text-white/45 uppercase flex items-center gap-1.5">
-                  Swipe up
-                  <span className="text-xs text-[#FF6B6B]">▲</span>
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Scrollable details container */}
-          <div className="overflow-y-auto px-6 py-6 flex-grow md:overflow-visible md:px-0 md:py-0 flex flex-col gap-4">
+        {/* Desktop details */}
+        <div className="hidden md:flex md:flex-col md:gap-4 overflow-y-auto px-0 py-0">
             <div>
-              <div className="flex items-start justify-between gap-4">
+              <div className="hidden md:flex items-start justify-between gap-4">
                 <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] sm:text-4xl flex-1 font-heading">
                   {poster.title}
                 </h2>
-                {/* Swipe down indicator in line with the title (visible on mobile only when sheet is expanded) */}
-                <button
-                  onClick={() => {
-                    setShowDetails(false);
-                    triggerHaptic();
-                  }}
-                  className="md:hidden flex items-center gap-1.5 shrink-0 self-start mt-1.5 text-[9px] font-mono tracking-wider text-white/55 uppercase active:scale-95 transition-transform duration-150 ease-[var(--ease-out)] select-none"
-                >
-                  <span>Swipe down</span>
-                  <span className="text-[10px] text-[#FF6B6B]">▼</span>
-                </button>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
+              <div className="mt-0 md:mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
                 <span className="font-medium text-white/80">{poster.year}</span>
                 {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
                   poster.collectionName ||
@@ -832,8 +791,370 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
         </div>
+      </div>
+
+      {/* Mobile details bottom sheet (rounded drawer) */}
+      <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
+        <RoundedDrawerProvider>
+          <style>{`:root { --rounded-drawer-z-index: 50; }`}</style>
+          <div
+            className="pointer-events-none fixed inset-x-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
+            style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
+          >
+            <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
+              <RoundedDrawerTrigger className="pointer-events-auto w-full rounded-t-2xl border border-white/10 bg-[#1c1c1c]/95 px-6 py-3.5 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-[transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none">
+                <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/15" />
+                <div className="flex w-full items-center justify-between">
+                  <div className="min-w-0 flex-1 pr-4">
+                    <span className="text-sm font-semibold text-[#F5F5F5]">{poster.title}</span>
+                    <span className="ml-2 text-xs text-white/55">{poster.year}</span>
+                  </div>
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
+                    Swipe up
+                    <span className="text-xs text-[#FF6B6B]">▲</span>
+                  </span>
+                </div>
+              </RoundedDrawerTrigger>
+
+              <RoundedDrawerContent
+                style={{
+                  "--rd-sheet-size": "min(85dvh, calc(100dvh - 32px))",
+                  "--rounded-drawer-background": "#1c1c1c",
+                  "--rounded-drawer-surface": "#1c1c1c",
+                  "--rounded-drawer-text": "#F5F5F5",
+                  "--rounded-drawer-close-surface": "#262626",
+                  "--rounded-drawer-accent": "#FF6B6B",
+                  height: "auto",
+                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
+                  display: "flex",
+                  flexDirection: "column",
+                } as React.CSSProperties}
+              >
+                <RoundedDrawerHeader className="flex items-start justify-between gap-4 text-left">
+                  <div className="min-w-0">
+                    <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
+                      {poster.title}
+                    </RoundedDrawerTitle>
+                    <p className="mt-1 text-sm text-white/70">{poster.year}</p>
+                  </div>
+                  <RoundedDrawerClose
+                    aria-label="Close details"
+                    className="flex shrink-0 items-center gap-1.5 self-start text-[10px] font-mono uppercase tracking-wider text-white/55 transition-colors duration-150 hover:text-white"
+                  >
+                    <span>Swipe down</span>
+                    <span className="text-[10px] text-[#FF6B6B]">▼</span>
+                  </RoundedDrawerClose>
+                </RoundedDrawerHeader>
+
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2 text-left">
+                  <div className="flex flex-col gap-4">
+            <div>
+              <div className="hidden md:flex items-start justify-between gap-4">
+                <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] sm:text-4xl flex-1 font-heading">
+                  {poster.title}
+                </h2>
+              </div>
+              <div className="mt-0 md:mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
+                <span className="font-medium text-white/80">{poster.year}</span>
+                {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
+                  poster.collectionName ||
+                  poster.mediaType) && (
+                  <>
+                    <span className="text-white/30">•</span>
+                    {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
+                      <span className="rounded bg-[#FF6B6B]/15 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#FF6B6B] font-semibold">
+                        Season {poster.seasonNumber}
+                      </span>
+                    ) : poster.collectionName ? (
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
+                        {poster.collectionName}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-white/65 capitalize font-medium">
+                        {poster.mediaType}
+                      </span>
+                    )}
+                  </>
+                )}
+                <span className="text-white/30">•</span>
+                <div className="flex flex-wrap items-center text-xs text-white/65">
+                  <span>{poster.style}</span>
+                  {poster.genre.map((g) => (
+                    <span key={g}>
+                      <span className="mx-1 text-white/30">/</span>
+                      {g}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Structured Details Card */}
+            <div className="rounded-xl border border-white/5 bg-white/[0.05] px-4 py-1 flex flex-col divide-y divide-white/5">
+              {/* Artist Row */}
+              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                  Artist
+                </span>
+                <div className="text-sm text-white/85">
+                  {poster.artists && poster.artists.length > 0 ? (
+                    poster.artists.map((art, idx) => (
+                      <span key={idx} className="inline-flex items-center flex-wrap">
+                        {idx > 0 && <span className="mx-1 text-white/55">&</span>}
+                        {isKnownArtistName(art.name) ? (
+                          <Link
+                            to="/artist/$slug"
+                            params={{ slug: slugifyArtist(art.name) }}
+                            preload="intent"
+                            className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                          >
+                            {art.name}
+                          </Link>
+                        ) : (
+                          <span className="font-medium text-white/60">{art.name || "Unknown"}</span>
+                        )}
+                      </span>
+                    ))
+                  ) : isKnownArtistName(poster.artist) ? (
+                    <span className="inline-flex items-center flex-wrap">
+                      <Link
+                        to="/artist/$slug"
+                        params={{ slug: slugifyArtist(poster.artist) }}
+                        preload="intent"
+                        className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                      >
+                        {poster.artist}
+                      </Link>
+                    </span>
+                  ) : (
+                    <span className="font-medium text-white/60">
+                      {(poster.artist as string | undefined)?.trim() || "Unknown"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Artist Social Row */}
+              {artistSocials.length > 0 && (
+                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                    Artist Social
+                  </span>
+                  <div className="text-sm text-white/85 flex flex-wrap gap-x-3 gap-y-1">
+                    {artistSocials.map((url, idx) => {
+                      const displayLabel = (() => {
+                        try {
+                          const u = new URL(url);
+                          return u.hostname.replace("www.", "");
+                        } catch {
+                          return "Portfolio";
+                        }
+                      })();
+                      return (
+                        <a
+                          key={idx}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                        >
+                          <span>{displayLabel}</span>
+                          <ExternalLink size={11} className="opacity-50" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Source Row */}
+              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                  Source
+                </span>
+                <div className="text-sm text-white/85">
+                  {poster.sourceUrl ? (
+                    <a
+                      href={poster.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                    >
+                      <span>{poster.source}</span>
+                      <ExternalLink size={11} className="opacity-50" />
+                    </a>
+                  ) : (
+                    <span className="text-[#F5F5F5]">{poster.source}</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Databases Row */}
+              {(poster.imdbId || poster.tmdbId) && (
+                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                    View On
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {poster.imdbId && (
+                      <a
+                        href={`https://www.imdb.com/title/${poster.imdbId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/10 border border-[#F5C518]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                      >
+                        <ImdbIcon className="w-3 h-3 text-[#F5C518]" />
+                        <span>IMDb</span>
+                        <ExternalLink size={9} />
+                      </a>
+                    )}
+                    {poster.tmdbId && (
+                      <a
+                        href={
+                          poster.mediaType === "show"
+                            ? `https://www.themoviedb.org/tv/${poster.tmdbId}`
+                            : `https://www.themoviedb.org/movie/${poster.tmdbId}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/10 border border-[#01B4E4]/20 px-2 py-0.5 text-[10px] font-semibold text-[#01B4E4] hoverable:hover:bg-[#01B4E4]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                      >
+                        <TmdbIcon className="w-3 h-3 text-[#01B4E4]" />
+                        <span>TMDb</span>
+                        <ExternalLink size={9} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Libraries Row */}
+              {poster.libraryNames && poster.libraryNames.length > 0 && (
+                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                    Libraries
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {poster.libraryNames.map((lib) => (
+                      <span
+                        key={lib}
+                        className="rounded bg-[#FF6B6B]/5 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-medium text-[#FF6B6B]/90"
+                      >
+                        {lib}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {poster.note && (
+              <p className="border-l-2 border-white/15 pl-3.5 italic text-sm text-white/65 leading-relaxed py-0.5">
+                "{poster.note}"
+              </p>
+            )}
+
+            {(!poster.artist ||
+              poster.artist.toLowerCase() === "unknown" ||
+              !poster.source ||
+              poster.source.toLowerCase() === "unknown") && (
+              <p className="text-[11px] leading-relaxed text-white/50">
+                Know the artist or source of this poster? Reach out via socials on the{" "}
+                <Link
+                  to="/about"
+                  className="text-white/60 underline hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                >
+                  About
+                </Link>{" "}
+                page so I can update the details!
+              </p>
+            )}
+
+            <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:flex sm:w-auto sm:flex-row sm:items-stretch">
+              <button
+                onClick={() => {
+                  const wasSaved = saved;
+                  toggle(poster.id);
+                  if (!wasSaved) {
+                    play("chime");
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
+                style={{
+                  backgroundColor: saved ? "#FF6B6B" : "transparent",
+                  color: saved ? "#121212" : "#F5F5F5",
+                  border: `1px solid ${saved ? "#FF6B6B" : "rgba(255,255,255,0.15)"}`,
+                }}
+              >
+                <Heart size={16} fill={saved ? "#121212" : "none"} />
+                {saved ? "Pinned" : "Pin it"}
+              </button>
+
+              <button
+                onClick={() => setCollectionOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+              >
+                <FolderPlus size={16} />
+                Collection
+              </button>
+              <button
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+              >
+                <Share2 size={16} />
+                Share
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    aria-label="More poster actions"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
+                  >
+                    <MoreHorizontal size={16} />
+                    More
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
+                >
+                  {downloadSources.length > 0 && (
+                    <>
+                      <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-white/50">
+                        Download
+                      </DropdownMenuLabel>
+                      {downloadSources.map((source) => (
+                        <DropdownMenuItem key={source.kind} asChild>
+                          <a
+                            href={posterDownloadHref(poster!.id, source.kind)}
+                            aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
+                            className="flex-col items-start gap-0.5 py-2"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Download size={16} />
+                              {source.kind === "original" ? "Original poster" : "Optimized poster"}
+                            </span>
+                            <span className="pl-6 text-xs text-white/50">
+                              {source.kind === "original"
+                                ? "JPEG/PNG · original quality"
+                                : "WebP · smaller file"}
+                            </span>
+                          </a>
+                        </DropdownMenuItem>
+                      ))}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+                  </div>
+                </div>
+              </RoundedDrawerContent>
+            </RoundedDrawer>
+          </div>
+        </RoundedDrawerProvider>
       </div>
 
       {/* ShareModal with exit animation */}

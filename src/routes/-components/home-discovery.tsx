@@ -187,7 +187,7 @@ export function DailySpotlight({
 
       <div className="relative z-10 flex flex-col items-center">
         <h1 className="hero-rise whitespace-nowrap font-display uppercase leading-[0.9] tracking-[-0.01em] text-[clamp(26px,5.6vw,96px)]">
-          One film. Many visions.
+          One story. Many visions.
         </h1>
 
         <div
@@ -267,8 +267,8 @@ export function DailySpotlight({
           className="hero-rise mx-auto mt-12 max-w-[46ch] text-[17px] leading-relaxed text-white/80"
           style={{ animationDelay: "160ms" }}
         >
-          An independent archive of {totalPosters} alternative movie posters by {totalArtists}{" "}
-          artists.
+          An independent archive of {totalPosters} alternative posters for film, TV and games by{" "}
+          {totalArtists} artists.
         </p>
 
         <a
