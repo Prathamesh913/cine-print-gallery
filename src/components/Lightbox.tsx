@@ -19,6 +19,7 @@ import {
   RoundedDrawerProvider,
   RoundedDrawerTitle,
   RoundedDrawerTrigger,
+  RoundedDrawerFooter,
 } from "@/components/ui/rounded-drawer";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
@@ -344,7 +345,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   };
 
   const actionButtons = (
-            <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:flex sm:w-auto sm:flex-row sm:items-stretch">
+            <div className="grid w-full grid-cols-2 gap-2 sm:mt-auto sm:flex sm:w-auto sm:flex-row sm:items-stretch sm:pt-4">
               <button
                 onClick={() => {
                   const wasSaved = saved;
@@ -815,6 +816,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             --rounded-drawer-text: #f5f5f5;
             --rounded-drawer-close-surface: #262626;
             --rounded-drawer-accent: #ff6b6b;
+          }
+          :root.drawer-under-toolbar .rd-drawer .rd-drawer-footer {
+            inset-inline: 24px;
           }`}</style>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -861,14 +865,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               <RoundedDrawerContent
                 style={{
                   "--rd-inset": "0px",
-                  height: "auto",
-                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   display: "flex",
                   flexDirection: "column",
-                  // The sheet surface runs under Safari's bottom toolbar; keep
-                  // the pinned actions above the visible toolbar edge.
-                  paddingBottom:
-                    "calc(28px + max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)))",
+                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
+                  height: "auto",
+                  // Reserve room for the screen-aligned footer; toolbar inset is
+                  // handled by .rd-screen-aligned .rd-drawer-footer in style.css.
+                  paddingBottom: "7.25rem",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
@@ -1119,9 +1122,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
                 </div>
-                <div className="shrink-0 border-t border-white/10 pt-3 text-left">
+                <RoundedDrawerFooter className="border-t border-white/10 pt-3 text-left">
                   {actionButtons}
-                </div>
+                </RoundedDrawerFooter>
               </RoundedDrawerContent>
             </RoundedDrawer>
           </div>
