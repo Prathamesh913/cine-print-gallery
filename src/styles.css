@@ -37,6 +37,16 @@
   inset-inline: max(16px, calc(var(--rd-toolbar-side-inset, 32px) - var(--rd-inset)));
 }
 
+/* Give the mobile poster details sheet enough vertical room to display all
+   metadata rows without scrolling on typical posters, while staying clear of
+   the top close button across Compact, Bottom, and Top Safari modes. */
+.rd-drawer.lightbox-details-sheet {
+  --rd-sheet-size: min(
+    calc(var(--rd-half-screen) + var(--rd-extra-toolbar-height, 0px) + 180px),
+    calc(var(--rd-screen-bottom) - var(--rd-inset) - 64px)
+  );
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

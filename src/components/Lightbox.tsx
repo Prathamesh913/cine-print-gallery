@@ -835,7 +835,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </div>
             </RoundedDrawerTrigger>
 
-            <RoundedDrawerContent className="flex flex-col text-left">
+            <RoundedDrawerContent className="lightbox-details-sheet flex flex-col text-left">
               <RoundedDrawerHeader
                 className="text-left"
                 style={{
