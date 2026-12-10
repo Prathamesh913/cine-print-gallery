@@ -365,7 +365,8 @@ export async function runIngestion(
         {
           tmdbId: enriched.tmdb.id,
           imdbId: enriched.tmdb.imdbId || null,
-          provider: enriched.tmdb.provider ?? (candidate.draft.mediaType === "game" ? "rawg" : "tmdb"),
+          provider:
+            enriched.tmdb.provider ?? (candidate.draft.mediaType === "game" ? "rawg" : "tmdb"),
           slug: enriched.tmdb.slug,
           genres: enriched.tmdb.genres,
           libraryName: enriched.tmdb.libraryName,

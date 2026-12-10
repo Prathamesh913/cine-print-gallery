@@ -137,9 +137,7 @@ export function parseIngestionJob(raw: unknown): IngestionJob | null {
       ? raw.genres.filter((genre): genre is string => typeof genre === "string")
       : [],
     libraryName:
-      raw.libraryName === "Movies" ||
-      raw.libraryName === "TV Shows" ||
-      raw.libraryName === "Games"
+      raw.libraryName === "Movies" || raw.libraryName === "TV Shows" || raw.libraryName === "Games"
         ? raw.libraryName
         : null,
     images: raw.images as IngestionJob["images"],
