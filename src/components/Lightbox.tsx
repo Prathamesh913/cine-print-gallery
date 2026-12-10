@@ -287,45 +287,31 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const mobile = window.matchMedia("(max-width: 767px)");
+    // Overflow hidden clips painting into Safari’s overlay toolbar band.
+    if (!mobile.matches) document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
   }, [poster, prevPoster, nextPoster, onNavigate]);
 
-  // Safari samples theme-color and the body fill in the toolbar band; match the sheet.
+  // Safari’s floating chrome samples html/body and theme-color, not position:fixed
+  // layers that stop at 100svh. Keep those fills on the sheet colour while open.
   useEffect(() => {
-    if (!poster) return;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) return;
-    const previous = meta.getAttribute("content") ?? "#000000";
+    if (!poster || !visible) return;
     const mobile = window.matchMedia("(max-width: 767px)");
-    const syncThemeColor = () => {
-      if (visible && mobile.matches) meta.setAttribute("content", "#1c1c1c");
-      else meta.setAttribute("content", previous);
-    };
-    syncThemeColor();
-    mobile.addEventListener("change", syncThemeColor);
+    if (!mobile.matches) return;
+    const root = document.documentElement;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previousTheme = meta?.getAttribute("content") ?? "#000000";
+    root.classList.add("lightbox-open");
+    meta?.setAttribute("content", "#1c1c1c");
     return () => {
-      mobile.removeEventListener("change", syncThemeColor);
-      meta.setAttribute("content", previous);
+      root.classList.remove("lightbox-open");
+      meta?.setAttribute("content", previousTheme);
     };
   }, [poster, visible]);
-
-  useEffect(() => {
-    if (!showDetails) return;
-    document.documentElement.classList.add("lightbox-sheet-open");
-    const previousBody = document.body.style.backgroundColor;
-    const previousHtml = document.documentElement.style.backgroundColor;
-    document.body.style.backgroundColor = "#1c1c1c";
-    document.documentElement.style.backgroundColor = "#1c1c1c";
-    return () => {
-      document.documentElement.classList.remove("lightbox-sheet-open");
-      document.body.style.backgroundColor = previousBody;
-      document.documentElement.style.backgroundColor = previousHtml;
-    };
-  }, [showDetails]);
 
   // iphone-geometry expects an unscrolled document origin (see rounded-drawer README).
   useEffect(() => {
@@ -475,20 +461,21 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   return (
     <div
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden md:overflow-y-auto px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
+      className="lightbox-root fixed inset-x-0 top-0 z-50 flex h-[100svh] items-center justify-center overflow-hidden md:inset-0 md:h-auto md:overflow-y-auto px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
       style={{
         backgroundColor: "rgba(0,0,0,0.95)",
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
       }}
     >
-      {/* Mobile dimming overlay when details are open */}
+      {/* Mobile dimming overlay when details are open — 100svh so it cannot
+          paint into the overlay Safari toolbar the way inset-0 does. */}
       <div
         onClick={() => {
           setShowDetails(false);
           triggerHaptic();
         }}
-        className={`fixed inset-0 bg-black/60 transition-opacity duration-200 ease-[var(--ease-out)] md:hidden z-20 ${
+        className={`fixed inset-x-0 top-0 z-20 h-[100svh] bg-black/60 transition-opacity duration-200 ease-[var(--ease-out)] md:hidden ${
           showDetails ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       />
@@ -854,36 +841,30 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             ancestor of that layer. Inline styles on the popup are invisible to
             it and fall back to the light theme (white sheet in light mode).
           */}
-          <style>{`:root {
-            --rounded-drawer-z-index: 50;
-            --rounded-drawer-background: #1c1c1c;
-            --rounded-drawer-surface: #1c1c1c;
-            --rounded-drawer-text: #f5f5f5;
-            --rounded-drawer-close-surface: #262626;
-            --rounded-drawer-accent: #ff6b6b;
-          }
-          :root.lightbox-sheet-open .rd-scrim {
-            height: var(--rd-visible-bottom, 100dvh);
-          }
-          :root.drawer-under-toolbar:has(.rd-status-bar-tint[data-open]) body {
-            background-color: #1c1c1c;
-          }
-          .lightbox-toolbar-bleed {
-            height: max(
-              calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)),
-              calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)),
-              env(safe-area-inset-bottom, 34px)
-            );
-          }
-          .rd-drawer.lightbox-details-sheet {
-            background-color: var(--rounded-drawer-surface, #1c1c1c);
-          }`}</style>
-          {showDetails && (
-            <div
-              aria-hidden
-              className="lightbox-toolbar-bleed pointer-events-none fixed inset-x-0 bottom-0 z-[51] bg-[#1c1c1c]"
-            />
-          )}
+          <style>{`
+            html.lightbox-open,
+            html.lightbox-open body {
+              background-color: #1c1c1c !important;
+            }
+            :root {
+              --rounded-drawer-z-index: 50;
+              --rounded-drawer-background: #1c1c1c;
+              --rounded-drawer-surface: #1c1c1c;
+              --rounded-drawer-text: #f5f5f5;
+              --rounded-drawer-close-surface: #262626;
+              --rounded-drawer-accent: #ff6b6b;
+            }
+            html.lightbox-open .rd-drawer-layer {
+              height: 100lvh;
+              overflow: visible;
+            }
+            html.lightbox-open .rd-scrim {
+              height: 100svh;
+            }
+            .rd-drawer.lightbox-details-sheet {
+              background-color: var(--rounded-drawer-surface, #1c1c1c);
+            }
+          `}</style>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
