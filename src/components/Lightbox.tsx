@@ -817,7 +817,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             --rounded-drawer-accent: #ff6b6b;
           }`}</style>
           <div
-            className="pointer-events-none fixed inset-x-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
+            className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
           >
             <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
@@ -860,6 +860,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               <RoundedDrawerContent
                 style={{
+                  "--rd-inset": "0px",
                   height: "auto",
                   maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   display: "flex",
