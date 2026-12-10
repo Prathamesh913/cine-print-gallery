@@ -19,8 +19,8 @@ import {
   RoundedDrawerProvider,
   RoundedDrawerTitle,
   RoundedDrawerTrigger,
-  RoundedDrawerFooter,
 } from "rounded-drawer";
+import { detectEnvironment, type IPhoneEnvironment } from "iphone-geometry";
 import { Link } from "@tanstack/react-router";
 import { ShareModal } from "./ShareModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
@@ -141,6 +141,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
   // Mobile bottom sheet state & touch swipe tracking
   const [showDetails, setShowDetails] = useState(false);
+  const [drawerEnvironment, setDrawerEnvironment] = useState<IPhoneEnvironment | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const peekSwipeStartYRef = useRef<number | null>(null);
 
@@ -329,10 +330,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   // iphone-geometry expects an unscrolled document origin (see rounded-drawer README).
   useEffect(() => {
     if (!poster || !visible) return;
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      window.scrollTo(0, 0);
-    }
-  }, [poster, visible]);
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    window.scrollTo(0, 0);
+    const refresh = () => setDrawerEnvironment(detectEnvironment());
+    refresh();
+    window.visualViewport?.addEventListener("resize", refresh);
+    return () => window.visualViewport?.removeEventListener("resize", refresh);
+  }, [poster, visible, showDetails]);
 
   // Reset transient state on poster change
   const prevPosterIdRef = useRef<string | null>(null);
@@ -843,7 +847,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
       {/* Mobile details bottom sheet (rounded drawer) */}
       <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
-        <RoundedDrawerProvider>
+        <RoundedDrawerProvider environment={drawerEnvironment ?? undefined}>
           {/*
             rounded-drawer resolves its theme variables on the portal layer
             (.rd-drawer-layer, a body child), so they have to live on an
@@ -864,9 +868,22 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           :root.drawer-under-toolbar:has(.rd-status-bar-tint[data-open]) body {
             background-color: #1c1c1c;
           }
-          :root.drawer-under-toolbar .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
-            inset-inline: 24px;
+          .lightbox-toolbar-bleed {
+            height: max(
+              calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)),
+              calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)),
+              env(safe-area-inset-bottom, 34px)
+            );
+          }
+          .rd-drawer.lightbox-details-sheet {
+            background-color: var(--rounded-drawer-surface, #1c1c1c);
           }`}</style>
+          {showDetails && (
+            <div
+              aria-hidden
+              className="lightbox-toolbar-bleed pointer-events-none fixed inset-x-0 bottom-0 z-[51] bg-[#1c1c1c]"
+            />
+          )}
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
             style={{ bottom: "calc(100dvh - var(--rd-visible-bottom, 100dvh))" }}
@@ -916,6 +933,10 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   display: "flex",
                   flexDirection: "column",
                   textAlign: "left",
+                  height: "auto",
+                  maxHeight: "min(85dvh, calc(100dvh - 32px))",
+                  paddingBottom:
+                    "max(28px, calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)), calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px))",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
@@ -942,7 +963,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-32 text-left">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1163,9 +1184,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
                 </div>
-                <RoundedDrawerFooter className="border-t border-white/10 pt-3 text-left">
+                <div className="mt-2 shrink-0 border-t border-white/10 pt-3 text-left">
                   {actionButtons}
-                </RoundedDrawerFooter>
+                </div>
               </RoundedDrawerContent>
             </RoundedDrawer>
           </div>
