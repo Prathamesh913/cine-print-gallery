@@ -819,6 +819,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           }
           :root.drawer-under-toolbar .rd-drawer .rd-drawer-footer {
             inset-inline: 24px;
+          }
+          .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
+            position: static;
+            inset: auto;
+            width: 100%;
           }`}</style>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -863,15 +868,17 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </RoundedDrawerTrigger>
 
               <RoundedDrawerContent
+                className="lightbox-details-sheet"
                 style={{
                   "--rd-inset": "0px",
                   display: "flex",
                   flexDirection: "column",
                   maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   height: "auto",
-                  // Reserve room for the screen-aligned footer; toolbar inset is
-                  // handled by .rd-screen-aligned .rd-drawer-footer in style.css.
-                  paddingBottom: "7.25rem",
+                  // Toolbar extension is empty surface below the footer; the
+                  // footer slot positions CTAs at the visible Safari edge.
+                  paddingBottom:
+                    "max(28px, calc(max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)) + env(safe-area-inset-bottom, 0px)))",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
@@ -898,10 +905,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div
-                  className="min-h-0 overflow-y-auto overscroll-contain px-1 text-left"
-                  style={{ flex: "0 1 auto" }}
-                >
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1122,7 +1126,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
                 </div>
-                <RoundedDrawerFooter className="border-t border-white/10 pt-3 text-left">
+                <RoundedDrawerFooter className="mt-2 shrink-0 border-t border-white/10 pt-3 text-left">
                   {actionButtons}
                 </RoundedDrawerFooter>
               </RoundedDrawerContent>
