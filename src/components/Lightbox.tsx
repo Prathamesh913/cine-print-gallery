@@ -293,6 +293,25 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     };
   }, [poster, prevPoster, nextPoster, onNavigate]);
 
+  // Safari samples theme-color and the body fill in the toolbar band; match the sheet.
+  useEffect(() => {
+    if (!poster) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const previous = meta.getAttribute("content") ?? "#000000";
+    const mobile = window.matchMedia("(max-width: 767px)");
+    const syncThemeColor = () => {
+      if (visible && mobile.matches) meta.setAttribute("content", "#1c1c1c");
+      else meta.setAttribute("content", previous);
+    };
+    syncThemeColor();
+    mobile.addEventListener("change", syncThemeColor);
+    return () => {
+      mobile.removeEventListener("change", syncThemeColor);
+      meta.setAttribute("content", previous);
+    };
+  }, [poster, visible]);
+
   // Reset transient state on poster change
   const prevPosterIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -817,8 +836,22 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             --rounded-drawer-close-surface: #262626;
             --rounded-drawer-accent: #ff6b6b;
           }
-          :root.drawer-under-toolbar .rd-drawer .rd-drawer-footer {
+          :root.drawer-under-toolbar .rd-scrim {
+            height: var(--rd-visible-bottom, 100dvh);
+          }
+          :root.drawer-under-toolbar:has(.rd-status-bar-tint[data-open]) body {
+            background-color: #1c1c1c;
+          }
+          .rd-drawer.lightbox-details-sheet {
+            background-color: var(--rounded-drawer-surface, #1c1c1c);
+          }
+          :root.drawer-under-toolbar .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
             inset-inline: 24px;
+          }
+          .rd-drawer.lightbox-details-sheet .rd-drawer-footer {
+            position: static;
+            inset: auto;
+            width: 100%;
           }`}</style>
           <div
             className="pointer-events-none fixed inset-x-0 z-40 pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -863,15 +896,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </RoundedDrawerTrigger>
 
               <RoundedDrawerContent
+                className="lightbox-details-sheet"
                 style={{
                   "--rd-inset": "0px",
                   display: "flex",
                   flexDirection: "column",
                   maxHeight: "min(85dvh, calc(100dvh - 32px))",
                   height: "auto",
-                  // Reserve room for the screen-aligned footer; toolbar inset is
-                  // handled by .rd-screen-aligned .rd-drawer-footer in style.css.
-                  paddingBottom: "7.25rem",
+                  paddingBottom:
+                    "max(28px, calc(max(0px, var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh)) + env(safe-area-inset-bottom, 0px)))",
                 } as React.CSSProperties}
               >
                 <RoundedDrawerHeader
@@ -898,10 +931,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   </RoundedDrawerClose>
                 </RoundedDrawerHeader>
 
-                <div
-                  className="min-h-0 overflow-y-auto overscroll-contain px-1 text-left"
-                  style={{ flex: "0 1 auto" }}
-                >
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left">
                   <div className="flex flex-col gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
@@ -1122,7 +1152,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
                 </div>
-                <RoundedDrawerFooter className="border-t border-white/10 pt-3 text-left">
+                <RoundedDrawerFooter className="mt-2 shrink-0 border-t border-white/10 pt-3 text-left">
                   {actionButtons}
                 </RoundedDrawerFooter>
               </RoundedDrawerContent>
