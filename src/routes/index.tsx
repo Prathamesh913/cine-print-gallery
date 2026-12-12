@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/states";
 import { Footer } from "@/components/Footer";
 import { type Poster, type PosterStyle, type PosterGenre } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
+import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 import { eligibleFilmGroups } from "@/lib/films";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
 import { organizationEntity, websiteEntity, withJsonLd } from "@/lib/structured-data";
@@ -121,6 +122,7 @@ const DISCOVERY_MIN_POSTERS = 8;
 function Home() {
   const { posters } = Route.useLoaderData();
   const navigate = useNavigate();
+  const lightbox = useOptionalPosterLightbox();
   const [query, setQuery] = useState("");
   const dq = useDebounced(query, 300);
   const [style, setStyle] = useState<PosterStyle | "All">("All");
@@ -129,7 +131,11 @@ function Home() {
   const [artist, setArtist] = useState<string | "All">("All");
 
   const handleOpen = (p: Poster) => {
-    navigate({ to: "/poster/$id", params: { id: p.id } });
+    if (lightbox) {
+      lightbox.openPoster(p, filtered);
+    } else {
+      navigate({ to: "/poster/$id", params: { id: p.id } });
+    }
   };
 
   const styles = useMemo(() => {
@@ -269,19 +275,7 @@ function Home() {
       >
         <Header query={query} onQueryChange={setQuery} showSearch={false} />
         <main className="page-shell py-20 flex-grow flex items-center justify-center">
-          <EmptyState
-            icon={Clapperboard}
-            title="No posters found"
-            body="The gallery loaded successfully, but there are no published posters yet."
-          >
-            <ul className="w-full max-w-xs list-disc space-y-3 pl-5 text-left text-xs text-white/65">
-              <li>
-                Set at least one poster's Status to{" "}
-                <span className="text-[#FF6B6B] font-semibold">"Published"</span>.
-              </li>
-              <li>Confirm the poster has an image URL.</li>
-            </ul>
-          </EmptyState>
+          <EmptyState icon={Clapperboard} title="Nothing is published yet." />
         </main>
         <Footer />
       </div>
@@ -346,13 +340,9 @@ function Home() {
         <p className="sr-only">CinePrint — Curated Alternative Movie & TV Posters Gallery</p>
         {filtered.length === 0 ? (
           <div className="flex w-full min-h-[50vh] items-center justify-center py-12">
-            <EmptyState icon={SearchX} title="Plot Twist: No Matches Found!">
+            <EmptyState icon={SearchX} title="No matches">
               <p className="w-full max-w-md text-sm leading-relaxed text-white/65">
-                We searched the entire archive but couldn't find any posters matching{" "}
-                <span className="text-[#FF6B6B] font-semibold">
-                  {query ? `"${query}"` : "the selected filters"}
-                </span>
-                . Maybe it's in the director's cut, or we haven't printed it yet!
+                {query ? `Nothing matches “${query}”.` : "Nothing matches those filters."}
               </p>
               {query && (
                 <button

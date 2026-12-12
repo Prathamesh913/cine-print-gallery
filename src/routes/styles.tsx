@@ -11,7 +11,7 @@ import { TaxonomyDirectory } from "./-components/taxonomy-directory";
 
 const TITLE = "Poster Styles — CinePrint Gallery";
 const DESCRIPTION =
-  "Browse the archive by visual style — explore how independent artists reimagine film art, from minimalist compositions to vintage illustration.";
+  "Posters grouped by visual style.";
 
 export const Route = createFileRoute("/styles")({
   loader: async () => {
@@ -48,7 +48,6 @@ function StylesPage() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-start justify-center">
         <TaxonomyDirectory
-          eyebrow="Browse the archive"
           heading="Poster Styles"
           lede={DESCRIPTION}
           searchLabel="Search styles"

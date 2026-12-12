@@ -10,11 +10,10 @@ import { FilmArticle } from "../-components/film-article";
 
 function filmCopy(group: { title: string; isShow: boolean }) {
   const kind = group.isShow ? "TV" : "Movie";
-  const kindLower = group.isShow ? "tv" : "movie";
   return {
-    heading: `Alternative Posters for ${group.title}`,
+    heading: group.title,
     title: `Alternative ${group.title} ${kind} Posters — CinePrint Gallery`,
-    description: `Explore alternative ${group.title} ${kindLower} posters by independent artists — different interpretations of ${group.title}'s visual world.`,
+    description: `${group.title} posters by different artists.`,
   };
 }
 
@@ -74,12 +73,9 @@ function FilmNotFound() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-center justify-center px-6 py-16">
         <div className="text-center">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-white/55 sm:text-xs">
-            Missing reel
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold font-heading">Film Not Found</h1>
+          <h1 className="text-2xl font-semibold font-heading">Film not found</h1>
           <p className="mt-2 text-sm text-white/60">
-            This film collection doesn’t exist or doesn’t have enough posters yet.
+            That film isn’t in the archive.
           </p>
           <Link
             to="/"

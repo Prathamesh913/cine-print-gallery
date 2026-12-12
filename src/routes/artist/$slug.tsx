@@ -28,7 +28,7 @@ export const Route = createFileRoute("/artist/$slug")({
     if (!loaderData) {
       return {
         meta: [
-          { title: "Artist Showcase — CinePrint Gallery" },
+          { title: "Artist — CinePrint Gallery" },
           {
             name: "description",
             content: "Explore the alternative movie posters and minimalist film art on CinePrint.",

@@ -76,6 +76,12 @@
   --font-display: "Bebas Neue", sans-serif;
   --font-heading: "Poppins", sans-serif;
   --font-sans: "Inter", sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 160ms;
+  --duration-overlay: 200ms;
+  --duration-flip: 280ms;
 }
 
 :root {
@@ -110,6 +116,11 @@
   * {
     border-color: var(--color-border);
     font-synthesis: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
   html,
   body {
@@ -159,14 +170,44 @@
 
 @custom-variant hoverable (@media (hover: hover) and (pointer: fine));
 
+@keyframes poster-ring-fade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+[data-poster-source-id].poster-return-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(255, 107, 107, 0.7);
+  pointer-events: none;
+  z-index: 20;
+  animation: poster-ring-fade 320ms var(--ease-out) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  [class*="transition"] {
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 160ms !important;
+    transition-timing-function: var(--ease-out) !important;
+  }
+
+  [data-poster-source-id].poster-return-pulse::after {
+    animation: poster-ring-fade 200ms var(--ease-out) forwards;
+    animation-duration: 200ms !important;
   }
 
   /* Keep opacity fades for comprehension — only kill motion/transform */

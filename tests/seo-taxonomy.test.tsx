@@ -280,7 +280,6 @@ describe("directory SSR", () => {
       path: "/",
       component: () => (
         <TaxonomyDirectory
-          eyebrow="Browse the archive"
           heading="Movie Genres"
           lede="Browse the archive by cinematic genre."
           searchLabel="Search genres"
@@ -388,7 +387,6 @@ describe("detail page SSR", () => {
       path: "/",
       component: () => (
         <TaxonomyDetail
-          eyebrow="Movie genre"
           heading={`Alternative ${group.name} Movie Posters`}
           meta={[{ label: "Posters", value: `${group.posterIds.length} posters` }]}
           description={`Explore ${group.posterIds.length} alternative ${group.name} movie posters.`}

@@ -88,7 +88,7 @@ export function PosterGrid({ posters, pageSize }: Props) {
               } as React.CSSProperties
             }
           >
-            <PosterCard poster={p} onContextMenu={handleContextMenu} />
+            <PosterCard poster={p} galleryPosters={posters} onContextMenu={handleContextMenu} />
           </div>
         ))}
       </div>

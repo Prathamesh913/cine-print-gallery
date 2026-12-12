@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Flame, ArrowLeft, Share2 } from "lucide-react";
+import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PosterImage } from "@/components/PosterImage";
@@ -64,12 +65,14 @@ export const Route = createFileRoute("/trending")({
 function TrendingPage() {
   const { posters, likeCounts, collectionFreq } = Route.useLoaderData();
   const navigate = useNavigate();
+  const lightbox = useOptionalPosterLightbox();
   const scores = scoreTrending(likeCounts, collectionFreq);
   const posterMap = new Map(posters.map((p) => [p.id, p]));
   const ranked = scores
     .map((s) => ({ ...s, poster: posterMap.get(s.posterId) }))
     .filter((r) => r.poster)
     .slice(0, 24);
+  const rankedPosters = ranked.map((r) => r.poster!);
 
   const handleShare = async () => {
     const url = buildTrendingShareUrl();
@@ -93,7 +96,7 @@ function TrendingPage() {
       <main className="page-shell w-full max-w-6xl flex-grow py-10">
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 font-mono text-[10px] uppercase tracking-widest text-white/65 transition hover:border-white/25 hover:text-[#FF6B6B]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white/80 transition hover:border-white/25 hover:text-[#FF6B6B]"
         >
           <ArrowLeft size={12} />
           Gallery
@@ -101,14 +104,9 @@ function TrendingPage() {
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-[#FF6B6B]">
-              <Flame size={13} />
-              Most pinned + most collected
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold font-heading sm:text-4xl">Trending now</h1>
+            <h1 className="text-3xl font-semibold font-heading sm:text-4xl">Trending now</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/65">
-              Ranked live from pin counts and public collection inclusions. Pin posters and add them
-              to public collections to move the chart.
+              Ordered by pins and public collections.
             </p>
           </div>
           <button
@@ -123,11 +121,7 @@ function TrendingPage() {
         {ranked.length === 0 ? (
           <div className="mt-12 flex min-h-[30vh] flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center">
             <Flame size={28} className="text-[#FF6B6B]" />
-            <h2 className="text-lg font-semibold">Not enough signals yet</h2>
-            <p className="max-w-md text-sm text-white/60">
-              Trending lights up once posters get pinned and collected. Be the first — pin a poster
-              and the chart updates automatically.
-            </p>
+            <h2 className="text-lg font-semibold">No posters have been pinned yet.</h2>
             <Link
               to="/"
               className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
@@ -137,14 +131,24 @@ function TrendingPage() {
           </div>
         ) : (
           <ol className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {ranked.map(({ poster, score, likeCount, collectionCount }, i) => (
+            {ranked.map(({ poster, likeCount, collectionCount }, i) => (
               <li key={poster!.id}>
                 <button
-                  onClick={() => navigate({ to: "/poster/$id", params: { id: poster!.id } })}
-                  className="group block w-full overflow-hidden rounded-xl border border-white/10 bg-[#1E1E1E] text-left transition hover:border-white/20 active:scale-[0.99]"
+                  data-poster-source-id={poster!.id}
+                  onClick={(e) => {
+                    if (lightbox) {
+                      const artwork = e.currentTarget.querySelector("img") ?? e.currentTarget;
+                      lightbox.openPoster(poster!, rankedPosters, {
+                        sourceRect: artwork.getBoundingClientRect(),
+                      });
+                    } else {
+                      navigate({ to: "/poster/$id", params: { id: poster!.id } });
+                    }
+                  }}
+                  className="group relative block w-full text-left"
                 >
                   <div className="relative">
-                    <div className="relative w-full" style={{ aspectRatio: "2 / 3" }}>
+                    <div className="relative w-full overflow-hidden rounded-lg bg-[#1E1E1E]" style={{ aspectRatio: "2 / 3" }}>
                       <PosterImage
                         poster={poster!}
                         purpose="gallery"
@@ -161,11 +165,11 @@ function TrendingPage() {
                       #{i + 1}
                     </span>
                   </div>
-                  <div className="p-3">
+                  <div className="pt-3">
                     <p className="truncate text-sm font-semibold">{poster!.title}</p>
                     <p className="truncate text-xs text-white/55">by {poster!.artist}</p>
-                    <p className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-white/45">
-                      {likeCount} pins · {collectionCount} collects · {score} pts
+                    <p className="mt-1.5 text-xs text-white/45">
+                      {likeCount} pins · {collectionCount} collections
                     </p>
                   </div>
                 </button>

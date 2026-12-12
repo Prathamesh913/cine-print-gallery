@@ -16,7 +16,6 @@ export interface TaxonomyDirectoryEntry {
 }
 
 interface Props {
-  eyebrow: string;
   heading: string;
   lede: string;
   searchLabel: string;
@@ -44,7 +43,6 @@ function CardBody({ entry }: { entry: TaxonomyEntry<Poster> }) {
 }
 
 export function TaxonomyDirectory({
-  eyebrow,
   heading,
   lede,
   searchLabel,
@@ -60,7 +58,7 @@ export function TaxonomyDirectory({
   return (
     <div className="page-shell w-full max-w-6xl flex-grow py-10">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+        <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
           <li>
             <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
               Home
@@ -73,10 +71,7 @@ export function TaxonomyDirectory({
         </ol>
       </nav>
 
-      <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-white/45 sm:text-xs">
-        {eyebrow}
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
+      <h1 className="mt-6 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
         {heading}
       </h1>
       <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-white/65">{lede}</p>
@@ -85,7 +80,7 @@ export function TaxonomyDirectory({
         <div className="mt-6">
           <label
             htmlFor="taxonomy-search"
-            className="mb-1.5 block text-xs uppercase tracking-widest text-white/55"
+            className="mb-1.5 block text-sm text-white/70"
           >
             {searchLabel}
           </label>
@@ -119,7 +114,7 @@ export function TaxonomyDirectory({
         </p>
       ) : (
         <>
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-widest text-white/45">
+          <p className="mt-6 text-sm text-white/55">
             {visible.length} {visible.length === 1 ? "category" : "categories"}
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

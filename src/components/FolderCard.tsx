@@ -106,14 +106,9 @@ export function FolderCardBody({ name, count, covers, frontAlt }: Props) {
         <h3 className="line-clamp-2 min-h-[2.8em] text-left text-[15px] font-semibold leading-snug text-white">
           {name}
         </h3>
-        <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3">
-          <span className="font-mono text-xs tabular-nums text-white/50">
-            {count} poster{count === 1 ? "" : "s"}
-          </span>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60 transition-colors group-hover:text-white">
-            Explore <span aria-hidden>→</span>
-          </span>
-        </div>
+        <p className="mt-3 border-t border-white/5 pt-3 text-sm tabular-nums text-white/55">
+          {count} poster{count === 1 ? "" : "s"}
+        </p>
       </div>
     </>
   );

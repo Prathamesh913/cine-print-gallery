@@ -23,13 +23,8 @@ function PrivacyPage() {
     >
       <Header showSearch={false} />
       <main className="mx-auto w-full max-w-2xl flex-grow px-6 py-16">
-        <span
-          className="text-sm uppercase tracking-[0.3em] font-display text-[#FF6B6B]"
-        >
-          Legal
-        </span>
         <h1
-          className="mt-2 text-3xl font-bold sm:text-4xl font-heading"
+          className="text-3xl font-bold sm:text-4xl font-heading"
         >
           Privacy Policy
         </h1>

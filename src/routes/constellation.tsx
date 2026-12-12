@@ -8,10 +8,7 @@ import {
   Search,
   X,
   Copy,
-  Sparkles,
-  Palette,
   Eye,
-  Info,
   Layers,
 } from "lucide-react";
 import * as d3 from "d3";
@@ -64,13 +61,13 @@ interface PosterLink extends d3.SimulationLinkDatum<PosterNode> {
 
 // Color clusters / Nebulae definitions
 const CLUSTERS = {
-  red: { id: "red", name: "Red Nebula", color: "#FF3366", angle: 0 },
-  orange: { id: "orange", name: "Orange Giant", color: "#FF8833", angle: 55 },
-  yellow: { id: "yellow", name: "Yellow Dwarf", color: "#FFDD33", angle: 110 },
-  green: { id: "green", name: "Green Cosmos", color: "#33FF66", angle: 170 },
-  blue: { id: "blue", name: "Blue Supernova", color: "#3399FF", angle: 230 },
-  purple: { id: "purple", name: "Purple Pulsar", color: "#B833FF", angle: 290 },
-  monochrome: { id: "monochrome", name: "Monochrome Void", color: "#F5F5F5", angle: 0 }, // Placed in center
+  red: { id: "red", name: "Red", color: "#FF3366", angle: 0 },
+  orange: { id: "orange", name: "Orange", color: "#FF8833", angle: 55 },
+  yellow: { id: "yellow", name: "Yellow", color: "#FFDD33", angle: 110 },
+  green: { id: "green", name: "Green", color: "#33FF66", angle: 170 },
+  blue: { id: "blue", name: "Blue", color: "#3399FF", angle: 230 },
+  purple: { id: "purple", name: "Purple", color: "#B833FF", angle: 290 },
+  monochrome: { id: "monochrome", name: "Gray", color: "#F5F5F5", angle: 0 }, // Placed in center
 };
 
 // Map primary color HSL values to clusters
@@ -143,8 +140,7 @@ export const Route = createFileRoute("/constellation")({
     pageHead({
       path: "/constellation",
       title: "Color Constellation Map — CinePrint",
-      description:
-        "Explore a galaxy of movie poster colors. Posters with similar color palettes gravitate together in an interactive galaxy space map.",
+      description: "Posters grouped by color.",
       image: SITE_DEFAULT_IMAGE,
     }),
   component: ConstellationMap,
@@ -812,7 +808,7 @@ function ConstellationMap() {
             <Search className="text-white/55 mr-2 shrink-0" size={16} />
             <input
               type="text"
-              placeholder="Search star systems..."
+              placeholder="Search posters"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-transparent text-xs text-white placeholder-white/40 outline-none"
@@ -844,10 +840,8 @@ function ConstellationMap() {
                 <X size={16} />
               </button>
 
-              <h2
-                className="text-3xl tracking-wider text-white pr-8 mb-4 border-b border-white/5 pb-2 font-display"
-              >
-                STAR CORE DETAILS
+              <h2 className="mb-4 border-b border-white/5 pr-8 pb-2 font-heading text-2xl font-semibold text-white">
+                {selectedPoster.title}
               </h2>
 
               {/* Poster Card Preview */}
@@ -869,12 +863,7 @@ function ConstellationMap() {
                 </div>
 
                 <div className="flex flex-col justify-center min-w-0">
-                  <h3
-                    className="text-md sm:text-lg font-bold text-white leading-tight truncate font-heading"
-                  >
-                    {selectedPoster.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#FF6B6B] font-semibold truncate mt-1">
+                  <p className="text-xs sm:text-sm text-[#FF6B6B] font-semibold truncate">
                     by {selectedPoster.artist}
                   </p>
                   <p className="text-xs text-white/65 mt-1">
@@ -896,22 +885,20 @@ function ConstellationMap() {
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 py-2 px-3 text-xs font-semibold text-white transition hover:bg-white/10"
                 >
                   <Compass size={14} />
-                  WARP CENTER
+                  Center
                 </button>
                 <button
                   onClick={() => setActiveLightboxPoster(selectedPoster as any)}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF6B6B] py-2 px-3 text-xs font-semibold text-[#121212] transition hover:bg-[#FF8585] shadow-md shadow-[#FF6B6B]/15"
                 >
                   <Eye size={14} />
-                  VIEW THEATER
+                  Open
                 </button>
               </div>
 
               {/* Dominant Palette Swatches */}
-              <div className="mb-6 p-4 rounded-xl border border-white/15 bg-white/5">
-                <h4 className="text-xs font-mono uppercase tracking-widest text-white/65 mb-3 flex items-center gap-1.5">
-                  <Palette size={14} className="text-[#FF6B6B]" /> Dominant Palette
-                </h4>
+              <div className="mb-6 border-t border-white/10 pt-6">
+                <h4 className="mb-3 text-sm font-medium text-white/80">Colors</h4>
                 <div className="grid grid-cols-5 gap-2 h-12 mb-2 rounded-lg overflow-hidden border border-white/15">
                   {selectedPoster.palette.map((hex, i) => (
                     <div
@@ -943,8 +930,8 @@ function ConstellationMap() {
 
               {/* Color Harmonies */}
               <div className="space-y-4 mb-6">
-                <h4 className="text-xs font-mono uppercase tracking-widest text-white/65 flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-[#FF6B6B]" /> Color Harmonies
+                <h4 className="text-sm font-medium text-white/80">
+                  Related colors
                 </h4>
                 {selectedHarmonies.map((harmony, i) => (
                   <div
@@ -968,29 +955,13 @@ function ConstellationMap() {
               </div>
 
               {/* System Cluster Stats */}
-              <div className="p-4 rounded-xl border border-white/5 bg-white/0">
-                <h4 className="text-xs font-mono uppercase tracking-widest text-white/65 mb-2 flex items-center gap-1.5">
-                  <Info size={14} /> System coordinates
-                </h4>
-                <div className="text-[11px] font-mono text-white/55 space-y-1">
-                  <div className="flex justify-between">
-                    <span>Cluster Nebula:</span>
-                    <span className="text-white/80" style={{ color: selectedPoster.clusterColor }}>
-                      {selectedPoster.clusterName}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Hue Degree:</span>
-                    <span className="text-white/80">{selectedPoster.hsl.h}°</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Saturation / Lightness:</span>
-                    <span className="text-white/80">
-                      {selectedPoster.hsl.s}% / {selectedPoster.hsl.l}%
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <p className="text-sm text-white/70">
+                {selectedPoster.clusterName}
+                <span className="text-white/45">
+                  {" "}
+                  · {clusterStats[selectedPoster.clusterId] || 0} posters
+                </span>
+              </p>
             </div>
           ) : null}
         </div>
@@ -1003,51 +974,14 @@ function ConstellationMap() {
         >
           <div className="p-6 flex flex-col min-h-full">
             <div className="flex-grow">
-              <h1
-                className="text-4xl tracking-widest text-white mb-2 font-display"
-              >
-                COLOR CONSTELLATION
-              </h1>
-              <p className="text-xs text-white/65 leading-relaxed mb-6 font-mono">
-                Explore an alternate visual coordinate plane where film poster designs are
-                mathematically grouped by color hues. Clusters form gravity points in a deep galaxy
-                system.
+              <h1 className="mb-2 font-heading text-3xl font-semibold text-white">Colors</h1>
+              <p className="mb-6 text-sm leading-relaxed text-white/65">
+                Posters grouped by color. Drag to move. Scroll to zoom. Click a poster.
               </p>
-
-              {/* Guide HUD */}
-              <div className="mb-6 p-4 rounded-xl border border-white/15 bg-white/5">
-                <h3
-                  className="text-xs font-bold uppercase tracking-wider text-[#FF6B6B] mb-2.5 font-heading"
-                >
-                  Navigation Instructions
-                </h3>
-                <ul className="text-xs text-white/60 space-y-2 list-none pl-0">
-                  <li className="flex gap-2">
-                    <span className="text-[#FF6B6B] font-mono">PAN:</span> Drag standard
-                    mouse/trackpad to move coordinates.
-                  </li>
-                  <li className="flex gap-2">
-                    <span className="text-[#FF6B6B] font-mono">ZOOM:</span> Scroll wheel or
-                    pinch/zoom to dive deeper.
-                  </li>
-                  <li className="flex gap-2">
-                    <span className="text-[#FF6B6B] font-mono">SELECT:</span> Click a glowing star
-                    to scan detail readings.
-                  </li>
-                  <li className="flex gap-2">
-                    <span className="text-[#FF6B6B] font-mono">CROSS-FADE:</span> Zoom in closely to
-                    transform stars into posters.
-                  </li>
-                </ul>
-              </div>
 
               {/* Galaxy Clusters Stats breakdown */}
               <div className="space-y-3 mb-8">
-                <h3
-                  className="text-xs font-bold uppercase tracking-wider text-white/65 font-heading"
-                >
-                  Nebula Sectors Count
-                </h3>
+                <h2 className="font-heading text-sm font-semibold text-white/80">By color</h2>
                 <div className="grid grid-cols-2 gap-2">
                   {Object.values(CLUSTERS).map((cluster) => {
                     const count = clusterStats[cluster.id] || 0;
@@ -1058,7 +992,7 @@ function ConstellationMap() {
                       >
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0 animate-pulse"
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: cluster.color }}
                           />
                           <span className="text-[11px] font-medium text-white/80 truncate">
@@ -1067,7 +1001,7 @@ function ConstellationMap() {
                         </div>
                         <p className="text-lg font-bold text-white mt-1 pl-4 font-mono">
                           {count}{" "}
-                          <span className="text-[10px] text-white/55 font-normal">stars</span>
+                          <span className="text-[10px] text-white/55 font-normal">posters</span>
                         </p>
                       </div>
                     );
@@ -1082,8 +1016,7 @@ function ConstellationMap() {
                 onClick={warpToRandom}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white/5 border border-white/15 hover:bg-white/10 text-white font-semibold py-3 text-xs transition"
               >
-                <Sparkles size={14} className="text-[#FF6B6B]" />
-                WARP TO RANDOM STAR
+                Open a random poster
               </button>
             </div>
           </div>

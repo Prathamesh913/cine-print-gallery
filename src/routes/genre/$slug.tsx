@@ -31,24 +31,16 @@ function relatedFilms(
     }));
 }
 
-function genreCopy(
-  group: TaxonomyEntry<Poster>,
-  posters: Poster[],
-): { heading: string; title: string; description: string } {
+function genreCopy(group: TaxonomyEntry<Poster>): {
+  heading: string;
+  title: string;
+  description: string;
+} {
   const heading = `Alternative ${group.name} Movie Posters`;
-  const names = relatedFilms(group, posters)
-    .map((f) => f.name)
-    .slice(0, 3);
-  const filmsPart =
-    names.length === 0
-      ? ""
-      : names.length === 1
-        ? `, featuring a different interpretation of ${names[0]}`
-        : `, featuring different interpretations of ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return {
     heading,
     title: `${heading} — CinePrint Gallery`,
-    description: `Explore ${group.posterIds.length} alternative ${group.name} movie posters by independent artists${filmsPart} in the CinePrint archive.`,
+    description: `${group.posterIds.length} ${group.name} posters.`,
   };
 }
 
@@ -71,7 +63,7 @@ export const Route = createFileRoute("/genre/$slug")({
         meta: [{ title: "Genre Not Found — CinePrint" }, robotsMeta("noindex")],
       };
     }
-    const copy = genreCopy(group, loaderData.posters);
+    const copy = genreCopy(group);
     return withJsonLd(
       pageHead({
         path: `/genre/${group.slug}`,
@@ -102,12 +94,9 @@ function GenreNotFound() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-center justify-center px-6 py-16">
         <div className="text-center">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-white/55 sm:text-xs">
-            Missing reel
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold font-heading">Genre Not Found</h1>
+          <h1 className="text-2xl font-semibold font-heading">Genre not found</h1>
           <p className="mt-2 text-sm text-white/60">
-            This genre collection doesn’t exist or doesn’t have enough posters yet.
+            That genre isn’t in the archive.
           </p>
           <Link
             to="/genres"
@@ -136,7 +125,7 @@ function GenreDetailPage() {
 
   const related: RelatedFilm[] = useMemo(() => relatedFilms(group, posters), [group, posters]);
 
-  const copy = genreCopy(group, posters);
+  const copy = genreCopy(group);
   const span = yearSpan(group.posters.map((p) => p.year ?? 0));
 
   return (
@@ -147,7 +136,6 @@ function GenreDetailPage() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-start justify-center">
         <TaxonomyDetail
-          eyebrow="Movie genre"
           heading={copy.heading}
           meta={[
             { label: "Posters", value: `${group.posterIds.length} posters` },

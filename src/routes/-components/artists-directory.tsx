@@ -24,7 +24,7 @@ export function ArtistsDirectory({ entries }: Props) {
   return (
     <div className="page-shell w-full max-w-6xl flex-grow py-10">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+        <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
           <li>
             <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
               Home
@@ -37,22 +37,18 @@ export function ArtistsDirectory({ entries }: Props) {
         </ol>
       </nav>
 
-      <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-white/45 sm:text-xs">
-        Independent Print Archive
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
+      <h1 className="mt-6 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
         Poster Artists
       </h1>
       <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-white/65">
-        Discover the independent artists behind CinePrint&apos;s alternative movie posters — explore
-        every artist&apos;s posters in one place.
+        Every artist in the archive.
       </p>
 
       {entries.length > 0 && (
         <div className="mt-6">
           <label
             htmlFor="artist-search"
-            className="mb-1.5 block text-xs uppercase tracking-widest text-white/55"
+            className="mb-1.5 block text-sm text-white/70"
           >
             Search artists
           </label>
@@ -90,7 +86,7 @@ export function ArtistsDirectory({ entries }: Props) {
         </p>
       ) : (
         <>
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-widest text-white/45">
+          <p className="mt-6 text-sm text-white/55">
             {visible.length} artist{visible.length === 1 ? "" : "s"}
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

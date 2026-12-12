@@ -247,7 +247,7 @@ describe("film page rendering", () => {
     const h1s = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) =>
       m[1].replace(/<[^>]+>/g, "").trim(),
     );
-    expect(h1s).toEqual(["Alternative Posters for Dune"]);
+    expect(h1s).toEqual(["Dune"]);
   });
 
   it("shows year, media type, and genre metadata", () => {

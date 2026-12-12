@@ -305,9 +305,6 @@ function CollectionPage() {
         <div className="page-shell flex-grow pb-16">
           {collection.visibility !== "private" && (
             <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <span className="mr-1 font-mono text-[10px] uppercase tracking-widest text-white/55">
-                Share
-              </span>
               <button
                 type="button"
                 onClick={copyShareLink}
@@ -393,12 +390,6 @@ function CollectionPage() {
             </div>
           ) : (
             <>
-              {isOwner && (
-                <p className="mb-4 text-[10px] font-mono uppercase tracking-wider text-white/45">
-                  Tip: open a poster and use “Add to collection”, or set cover via the menu on each
-                  card below (long-press manage).
-                </p>
-              )}
               <OwnerAwareGrid
                 posters={posters}
                 isOwner={isOwner}

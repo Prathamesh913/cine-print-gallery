@@ -342,21 +342,21 @@ function ProfilePage() {
             <div className="flex items-center gap-2.5 px-4 py-3">
               <Bookmark size={14} className="shrink-0 text-[#FF6B6B]" />
               <span className="text-lg font-semibold tabular-nums">{pinnedCount}</span>
-              <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-white/55">
+              <span className="min-w-0 truncate text-sm text-white/55">
                 {pinnedCount === 1 ? "Poster pinned" : "Posters pinned"}
               </span>
             </div>
             <div className="flex items-center gap-2.5 px-4 py-3">
               <Calendar size={14} className="shrink-0 text-[#FF6B6B]" />
               <span className="text-lg font-semibold tabular-nums">{memberSince || "—"}</span>
-              <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-white/55">
+              <span className="min-w-0 truncate text-sm text-white/55">
                 Member since
               </span>
             </div>
             <div className="flex items-center gap-2.5 px-4 py-3">
               <Image size={14} className="shrink-0 text-[#FF6B6B]" />
               <span className="text-lg font-semibold tabular-nums">{postersList.length}</span>
-              <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-white/55">
+              <span className="min-w-0 truncate text-sm text-white/55">
                 {postersList.length === 1 ? "Poster in gallery" : "Posters in gallery"}
               </span>
             </div>

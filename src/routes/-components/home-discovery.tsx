@@ -4,6 +4,7 @@ import { type Poster, slugifyArtist } from "@/lib/posters";
 import { PosterImage } from "@/components/PosterImage";
 import { FolderCardBody } from "@/components/FolderCard";
 import { getPosterImageUrl } from "@/lib/poster-images";
+import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]";
 
 interface DailySpotlightProps {
@@ -42,6 +43,7 @@ export function DailySpotlight({
   // Posters ship without dimension metadata, so ratios are measured from the
   // loaded images and each print renders at its own aspect inside the frame.
   const [aspects, setAspects] = useState<Record<string, number>>({});
+  const lightbox = useOptionalPosterLightbox();
   const activePoster = filmPosters[activePosterIdx] || filmPosters[0];
   const measurePoster = (posterId: string) => (event: SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth, naturalHeight } = event.currentTarget;
@@ -222,11 +224,27 @@ export function DailySpotlight({
               return (
                 <Link
                   key={poster.id}
+                  data-poster-source-id={poster.id}
                   to="/poster/$id"
                   params={{ id: poster.id }}
                   preload="intent"
+                  onClick={(e) => {
+                    if (
+                      lightbox &&
+                      e.button === 0 &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      lightbox.openPoster(poster, filmPosters, {
+                        sourceRect: e.currentTarget.getBoundingClientRect(),
+                      });
+                    }
+                  }}
                   aria-label={`${filmTitle} (${filmYear}) — open poster by ${poster.artist}`}
-                  className="absolute left-1/2 top-1/2 overflow-hidden bg-[#1E1E1E] transition-[transform,opacity,width] duration-[480ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+                  className="absolute left-1/2 top-1/2 overflow-hidden bg-[#1E1E1E] transition-[transform,opacity] duration-[280ms] ease-[var(--ease-out)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
                   style={stackStyle}
                 >
                   <PosterImage
@@ -247,7 +265,7 @@ export function DailySpotlight({
                 type="button"
                 onClick={() => choose(index)}
                 aria-label={`Bring print ${index + 1} to the top`}
-                className="absolute left-1/2 top-1/2 overflow-hidden bg-[#1E1E1E] transition-[transform,opacity,width] duration-[480ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+                className="absolute left-1/2 top-1/2 overflow-hidden bg-[#1E1E1E] transition-[transform,opacity] duration-[280ms] ease-[var(--ease-out)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
                 style={stackStyle}
               >
                 <PosterImage
@@ -309,9 +327,9 @@ export function FilmRail({ films }: { films: RailFilm[] }) {
 
   return (
     <section aria-label="Premade collections">
-      <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-white/55 sm:text-xs">
-        Premade Collections
-      </p>
+      <h2 className="mb-3 font-heading text-base font-semibold text-[#F5F5F5]">
+        Premade collections
+      </h2>
       <div
         className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
         style={{ scrollPaddingInline: "1rem" }}
@@ -338,9 +356,7 @@ export function ArtistRail({ artists }: { artists: RailArtist[] }) {
 
   return (
     <section aria-label="Explore artists">
-      <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-white/55 sm:text-xs">
-        Explore Artists
-      </p>
+      <h2 className="mb-3 font-heading text-base font-semibold text-[#F5F5F5]">Explore artists</h2>
       <div
         className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
         style={{ scrollPaddingInline: "1rem" }}
