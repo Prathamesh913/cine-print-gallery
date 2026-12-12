@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { type Poster, slugifyArtist, isKnownArtistName } from "@/lib/posters";
 import { useSaved } from "@/lib/saved";
-import { subscribeEnvironment } from "iphone-geometry";
+import { detectEnvironment, subscribeEnvironment } from "iphone-geometry";
 import {
   RoundedDrawer,
   RoundedDrawerBody,
@@ -237,6 +237,87 @@ interface Props {
   initialSourceRect?: DOMRect | null;
   onNavigate?: (p: Poster) => void;
   onClose: () => void;
+}
+
+// TEMP DEBUG (dev only): live rounded-drawer environment readout. Remove before shipping.
+function EnvDebugOverlay() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const tick = () => {
+      try {
+        const env = detectEnvironment();
+        const root = document.documentElement;
+        const cs = getComputedStyle(root);
+        const probe = document.createElement("div");
+        probe.style.cssText =
+          "position:absolute;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
+        const small = document.createElement("div");
+        const large = document.createElement("div");
+        small.style.cssText = "all:initial;display:block;height:100svh";
+        large.style.cssText = "all:initial;display:block;height:100lvh";
+        probe.append(small, large);
+        root.append(probe);
+        const svh = parseFloat(getComputedStyle(small).height);
+        const lvh = parseFloat(getComputedStyle(large).height);
+        probe.remove();
+        setText(
+          JSON.stringify(
+            {
+              mode: env.mode,
+              topInset: env.topInset,
+              corner: env.hasCornerData,
+              under: canRenderUnderToolbar(env),
+              models: env.device.models,
+              svh,
+              lvh,
+              iw: window.innerWidth,
+              sw: screen.width,
+              sh: screen.height,
+              dpr: devicePixelRatio,
+              scale: visualViewport?.scale,
+              vvH: visualViewport?.height,
+              vvTop: visualViewport?.offsetTop,
+              sy: window.scrollY,
+              varSB: cs.getPropertyValue("--rd-screen-bottom").trim(),
+              varVB: cs.getPropertyValue("--rd-visible-bottom").trim(),
+              aligned: root.classList.contains("drawer-under-toolbar"),
+              tbMode: root.dataset.safariToolbarMode,
+            },
+            null,
+            1,
+          ),
+        );
+      } catch (e) {
+        setText(String(e));
+      }
+    };
+    tick();
+    const iv = setInterval(tick, 300);
+    return () => clearInterval(iv);
+  }, []);
+  return (
+    <pre
+      style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        zIndex: 99999,
+        margin: 0,
+        maxWidth: "92vw",
+        maxHeight: "46vh",
+        overflow: "hidden",
+        background: "rgba(0,0,0,0.82)",
+        color: "#7CFC9A",
+        fontSize: 11,
+        lineHeight: 1.35,
+        padding: 8,
+        pointerEvents: "none",
+        whiteSpace: "pre-wrap",
+      }}
+    >
+      {text}
+    </pre>
+  );
 }
 
 export function Lightbox({
@@ -1921,6 +2002,8 @@ export function Lightbox({
           </RoundedDrawer>
         </RoundedDrawerProvider>
       </div>
+
+      {true && <EnvDebugOverlay />}
 
       {/* ShareModal with exit animation */}
       {shareOpen && <ShareModal poster={poster} onClose={() => setShareOpen(false)} />}
