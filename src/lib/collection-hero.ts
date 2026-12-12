@@ -65,3 +65,62 @@ export function buildGlowBackground(posters: Poster[]): string {
     })
     .join(", ");
 }
+
+function relativeLuminance(hex: string): number | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const value = Number.parseInt(match[1], 16);
+  const r = ((value >> 16) & 255) / 255;
+  const g = ((value >> 8) & 255) / 255;
+  const b = (value & 255) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const LIGHTBOX_SPOTS = ["50% 34%", "16% 24%", "84% 58%"];
+const LIGHTBOX_ALPHAS = [0.72, 0.54, 0.44];
+
+function findPaletteEntry(posterId: string) {
+  if (posterPalettes[posterId]) return posterPalettes[posterId];
+  const baseId = posterId.replace(/-\d+$/, "");
+  if (baseId !== posterId && posterPalettes[baseId]) {
+    return posterPalettes[baseId];
+  }
+  return undefined;
+}
+
+/**
+ * Ambient radial glow built from a single poster's build-time palette cache.
+ * Skips pure black and near-white swatches when more expressive tones exist so
+ * posters with dark backgrounds or cream borders still produce a rich backdrop.
+ */
+export function buildPosterAmbientBackground(posterId: string): string {
+  const entry = findPaletteEntry(posterId);
+  const candidates = entry
+    ? [entry.primary, ...(entry.palette ?? [])].filter(Boolean)
+    : [];
+
+  const unique: string[] = [];
+  for (const hex of candidates) {
+    const norm = hex.trim().toLowerCase();
+    if (!unique.some((u) => u.toLowerCase() === norm)) unique.push(hex);
+  }
+
+  const expressive = unique
+    .filter((hex) => {
+      const lum = relativeLuminance(hex);
+      return lum !== null && lum > 0.02 && lum < 0.88;
+    })
+    .sort((a, b) => (relativeLuminance(b) ?? 0) - (relativeLuminance(a) ?? 0));
+  const chosen = (expressive.length > 0 ? expressive : unique).slice(0, 3);
+  if (chosen.length === 0) chosen.push(FALLBACK_PRIMARY.hex);
+
+  return chosen
+    .map((hex, i) => {
+      const size = i === 0 ? "105% 80%" : "85% 70%";
+      return `radial-gradient(${size} at ${LIGHTBOX_SPOTS[i]}, ${hexToRgba(
+        hex,
+        LIGHTBOX_ALPHAS[i] ?? 0.36,
+      )} 0%, transparent 78%)`;
+    })
+    .join(", ");
+}

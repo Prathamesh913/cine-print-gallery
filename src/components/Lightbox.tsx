@@ -35,6 +35,7 @@ import {
   getPosterImageUrl,
 } from "@/lib/poster-images";
 import { posterDownloadHref } from "@/lib/download-image";
+import { buildPosterAmbientBackground } from "@/lib/collection-hero";
 import {
   INITIAL_IMAGE_LOAD_STATE,
   imageStatusForKey,
@@ -123,23 +124,39 @@ const FilmReelIcon = ({
   </svg>
 );
 
-function MobileViewportLock({ resetKey }: { resetKey: string }) {
+function MobileViewportLock({
+  resetKey,
+  unlocked,
+  savedScrollRef,
+}: {
+  resetKey: string;
+  unlocked: boolean;
+  savedScrollRef: React.MutableRefObject<number>;
+}) {
   useLayoutEffect(() => {
     if (!window.matchMedia("(max-width: 767px)").matches) return;
-    const prevScrollY = window.scrollY;
-    const root = document.documentElement;
-    root.classList.add("lightbox-open");
-    if (prevScrollY > 0) window.scrollTo(0, 0);
+    savedScrollRef.current = window.scrollY;
     return () => {
-      root.classList.remove("lightbox-open");
-      if (prevScrollY > 0) window.scrollTo(0, prevScrollY);
+      document.documentElement.classList.remove("lightbox-open");
+      if (savedScrollRef.current > 0 && window.scrollY !== savedScrollRef.current) {
+        window.scrollTo(0, savedScrollRef.current);
+      }
     };
-  }, []);
+  }, [savedScrollRef]);
 
   useLayoutEffect(() => {
     if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const root = document.documentElement;
+    if (unlocked) {
+      root.classList.remove("lightbox-open");
+      if (savedScrollRef.current > 0 && window.scrollY !== savedScrollRef.current) {
+        window.scrollTo(0, savedScrollRef.current);
+      }
+      return;
+    }
+    root.classList.add("lightbox-open");
     if (window.scrollY !== 0) window.scrollTo(0, 0);
-  }, [resetKey]);
+  }, [unlocked, resetKey, savedScrollRef]);
 
   return null;
 }
@@ -158,14 +175,77 @@ function usePeekBottomRadius(): number {
   return radius;
 }
 
+// --ease-drawer gives a responsive physical launch & smooth settle for shared-element jumps;
+// --ease-in-out glides rest-to-origin returns cleanly across wide grids;
+// --ease-out drives scrim, chrome, and opacity crossfades.
+const FLIP_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+const RETURN_EASING = "cubic-bezier(0.77, 0, 0.175, 1)";
+const SCRIM_EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+const JUMP_OPEN_MIN_DURATION = 280;
+const JUMP_OPEN_MAX_DURATION = 380;
+const JUMP_CLOSE_MIN_DURATION = 240;
+const JUMP_CLOSE_MAX_DURATION = 360;
+
+function computeFlipDuration(distancePx: number, minMs: number, maxMs: number, pxSlope: number): number {
+  const raw = minMs - 30 + distancePx * pxSlope;
+  return Math.round(Math.min(maxMs, Math.max(minMs, raw)));
+}
+
+function computeFlipGeometry(
+  sourceRect: DOMRect,
+  destRect: DOMRect,
+): { transform: string; distance: number } | null {
+  if (
+    sourceRect.width <= 0 ||
+    sourceRect.height <= 0 ||
+    destRect.width <= 0 ||
+    destRect.height <= 0
+  ) {
+    return null;
+  }
+  const dx = sourceRect.left + sourceRect.width / 2 - (destRect.left + destRect.width / 2);
+  const dy = sourceRect.top + sourceRect.height / 2 - (destRect.top + destRect.height / 2);
+  const s = Math.max(
+    0.15,
+    Math.min(2.5, Math.min(sourceRect.width / destRect.width, sourceRect.height / destRect.height)),
+  );
+  return {
+    transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)})`,
+    distance: Math.hypot(dx, dy),
+  };
+}
+
+function findVisibleSourceTarget(posterId: string): { el: HTMLElement; rect: DOMRect } | null {
+  if (typeof document === "undefined" || typeof CSS === "undefined") return null;
+  const nodes = document.querySelectorAll<HTMLElement>(
+    `[data-poster-source-id="${CSS.escape(posterId)}"]`,
+  );
+  for (const node of nodes) {
+    if (node.closest(".lightbox-root") || node.closest(".sr-only")) continue;
+    const target = node.querySelector<HTMLElement>("img") ?? node;
+    const rect = target.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+      return { el: target, rect };
+    }
+  }
+  return null;
+}
+
 interface Props {
   poster: Poster | null;
   posters?: Poster[];
+  initialSourceRect?: DOMRect | null;
   onNavigate?: (p: Poster) => void;
   onClose: () => void;
 }
 
-export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
+export function Lightbox({
+  poster,
+  posters = [],
+  initialSourceRect = null,
+  onNavigate,
+  onClose,
+}: Props) {
   const { isSaved, toggle } = useSaved();
   const [collectionOpen, setCollectionOpen] = useState(false);
   const downloadSources = useMemo(() => (poster ? getPosterDownloadSources(poster) : []), [poster]);
@@ -174,33 +254,213 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [imageState, setImageState] = useState<ImageLoadState>(INITIAL_IMAGE_LOAD_STATE);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [posterAspect, setPosterAspect] = useState<number | null>(null);
   const imageCleanupRef = useRef<(() => void) | null>(null);
-  // Exit animation state — keeps component mounted while fading out
-  const [visible, setVisible] = useState(false);
+  const previewCleanupRef = useRef<(() => void) | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [closingScrollTop, setClosingScrollTop] = useState<number | null>(null);
+  const savedMobileScrollRef = useRef<number>(0);
+  const lightboxRootRef = useRef<HTMLDivElement>(null);
+  const scrimLayerRef = useRef<HTMLDivElement>(null);
+  const stageFrameRef = useRef<HTMLDivElement>(null);
+  const ambientLayerRef = useRef<HTMLDivElement>(null);
+  const desktopDetailsRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const hiddenSourceElRef = useRef<HTMLElement | null>(null);
+  const activeAnimRef = useRef<Animation | null>(null);
+  const secondaryAnimsRef = useRef<Animation[]>([]);
+  const hasNavigatedInSessionRef = useRef(false);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const restoreHiddenSource = useCallback(() => {
+    if (hiddenSourceElRef.current) {
+      hiddenSourceElRef.current.style.visibility = "";
+      hiddenSourceElRef.current = null;
+    }
+  }, []);
+
+  const hideSourceElement = useCallback(
+    (el: HTMLElement | null) => {
+      if (hiddenSourceElRef.current === el) return;
+      restoreHiddenSource();
+      if (el) {
+        el.style.visibility = "hidden";
+        hiddenSourceElRef.current = el;
+      }
+    },
+    [restoreHiddenSource],
+  );
+
+  const cancelStageAnim = useCallback(() => {
+    const anim = activeAnimRef.current;
+    if (!anim) return;
+    anim.onfinish = null;
+    anim.oncancel = null;
+    anim.cancel();
+    activeAnimRef.current = null;
+  }, []);
+
+  const cancelActiveAnims = useCallback(() => {
+    cancelStageAnim();
+    for (const anim of secondaryAnimsRef.current) anim.cancel();
+    secondaryAnimsRef.current = [];
+  }, [cancelStageAnim]);
 
   // Mobile bottom sheet state
   const [showDetails, setShowDetails] = useState(false);
+  const [sheetPresent, setSheetPresent] = useState(false);
+  const peekTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerSheetRef = useRef<HTMLDivElement>(null);
   const peekBottomRadius = usePeekBottomRadius();
   const touchStartYRef = useRef<number | null>(null);
+  const touchStartTimeRef = useRef<number>(0);
+  const touchLastYRef = useRef<number | null>(null);
+  const isDraggingPosterRef = useRef(false);
 
-  const handleTouchEnd = () => {
+  const syncDrawerPeekVisibility = useCallback(() => {
+    const trigger = peekTriggerRef.current;
+    const drawer = drawerSheetRef.current;
+    if (!trigger) return;
+    if (!drawer) {
+      trigger.style.opacity = "1";
+      trigger.style.pointerEvents = "auto";
+      return;
+    }
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const drawerRect = drawer.getBoundingClientRect();
+    if (triggerRect.height === 0 || drawerRect.height === 0) return;
+
+    // Cross-switch at the exact peek top boundary so the sliding sheet neither
+    // exposes a second sheet underneath while open nor vanishes into black on close.
+    const drawerCoversPeek = drawerRect.top <= triggerRect.top + 2;
+    if (drawerCoversPeek) {
+      drawer.style.opacity = "1";
+      trigger.style.opacity = "0";
+      trigger.style.pointerEvents = "none";
+    } else {
+      drawer.style.opacity = "0";
+      trigger.style.opacity = "1";
+      trigger.style.pointerEvents = "auto";
+    }
+  }, []);
+
+  const setDrawerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      drawerSheetRef.current = node;
+      if (node && sheetPresent) {
+        syncDrawerPeekVisibility();
+      }
+    },
+    [sheetPresent, syncDrawerPeekVisibility],
+  );
+
+  useLayoutEffect(() => {
+    const trigger = peekTriggerRef.current;
+    if (!sheetPresent) {
+      if (trigger) {
+        trigger.style.opacity = "";
+        trigger.style.pointerEvents = "";
+      }
+      return;
+    }
+
+    let rafId = 0;
+    const tick = () => {
+      syncDrawerPeekVisibility();
+      rafId = requestAnimationFrame(tick);
+    };
+    syncDrawerPeekVisibility();
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (peekTriggerRef.current) {
+        peekTriggerRef.current.style.opacity = "";
+        peekTriggerRef.current.style.pointerEvents = "";
+      }
+      if (drawerSheetRef.current) {
+        drawerSheetRef.current.style.opacity = "";
+      }
+    };
+  }, [sheetPresent, syncDrawerPeekVisibility]);
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.type === "touchend" && e.touches.length > 0) return;
+    if (!isDraggingPosterRef.current) return;
+    isDraggingPosterRef.current = false;
+    const startY = touchStartYRef.current;
+    const lastY = touchLastYRef.current;
     touchStartYRef.current = null;
+    touchLastYRef.current = null;
+
+    if (zoom || showDetails || closingRef.current) {
+      if (stageFrameRef.current) {
+        stageFrameRef.current.style.transform = "";
+      }
+      return;
+    }
+
+    const distance = Math.max(0, (lastY ?? startY ?? 0) - (startY ?? 0));
+    const elapsedMs = Math.max(16, performance.now() - touchStartTimeRef.current);
+    const velocity = distance / elapsedMs;
+
+    if (distance > 90 || velocity > 0.11) {
+      triggerHaptic();
+      handleClose();
+      return;
+    }
+
+    const frame = stageFrameRef.current;
+    if (frame && frame.style.transform) {
+      const from = frame.style.transform;
+      frame.style.transform = "";
+      if (typeof frame.animate === "function") {
+        activeAnimRef.current = frame.animate(
+          [{ transform: from }, { transform: "translate3d(0, 0, 0) scale(1)" }],
+          { duration: 300, easing: FLIP_EASING },
+        );
+      }
+    }
   };
 
   const handlePosterTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1 || zoom || closingRef.current || showDetails) return;
     touchStartYRef.current = e.touches[0].clientY;
+    touchLastYRef.current = e.touches[0].clientY;
+    touchStartTimeRef.current = performance.now();
+    isDraggingPosterRef.current = true;
+    cancelStageAnim();
   };
 
-  // Swipe down on the poster still closes the lightbox; the sheet itself is
-  // opened and dismissed by rounded-drawer's own trigger and swipe handling.
+  // Swipe down on the poster tracks the finger and dismisses on distance or velocity;
+  // the sheet itself is opened and dismissed by rounded-drawer's own trigger and swipe handling.
   const handlePosterTouchMove = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return;
-    const deltaY = touchStartYRef.current - e.touches[0].clientY;
-    if (deltaY < -50) {
-      handleClose();
-      triggerHaptic();
-      touchStartYRef.current = null;
+    if (
+      !isDraggingPosterRef.current ||
+      touchStartYRef.current === null ||
+      e.touches.length !== 1 ||
+      zoom ||
+      showDetails ||
+      closingRef.current
+    ) {
+      return;
     }
+    const currentY = e.touches[0].clientY;
+    const rawDy = currentY - touchStartYRef.current;
+    touchLastYRef.current = currentY;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !stageFrameRef.current) return;
+
+    const dy = rawDy < 0 ? rawDy * 0.2 : rawDy <= 140 ? rawDy : 140 + (rawDy - 140) * 0.45;
+    const scale = Math.max(0.88, 1 - Math.max(0, dy) / 1400);
+    stageFrameRef.current.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
   };
 
   // Track whether last nav was via keyboard to skip slide animation
@@ -227,6 +487,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     if (imageKey) setImageState(withImageStatus(imageKey, status));
   };
 
+  const updateAspectFromImage = useCallback((image: HTMLImageElement) => {
+    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+      const ratio = image.naturalWidth / image.naturalHeight;
+      setPosterAspect((prev) => (prev !== null && Math.abs(prev - ratio) < 0.01 ? prev : ratio));
+    }
+  }, []);
+
   // Attach native listeners at the moment the image node is committed. This
   // catches images that completed before React's synthetic onLoad/onError
   // handlers were attached, and also checks the current complete state.
@@ -248,6 +515,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           return;
         }
 
+        if (status === "loaded") {
+          updateAspectFromImage(image);
+        }
         setImageState(withImageStatus(imageKey, status));
       };
 
@@ -259,7 +529,30 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
         image.removeEventListener("error", resolve);
       };
     },
-    [imageKey, finalCandidate],
+    [imageKey, finalCandidate, updateAspectFromImage],
+  );
+
+  const setPreviewRef = useCallback(
+    (image: HTMLImageElement | null) => {
+      previewCleanupRef.current?.();
+      previewCleanupRef.current = null;
+
+      if (!image || !poster) return;
+
+      const resolvePreview = () => {
+        if (image.complete && image.naturalWidth > 0) {
+          updateAspectFromImage(image);
+          setPreviewLoaded(true);
+        }
+      };
+
+      resolvePreview();
+      image.addEventListener("load", resolvePreview);
+      previewCleanupRef.current = () => {
+        image.removeEventListener("load", resolvePreview);
+      };
+    },
+    [poster?.id, updateAspectFromImage],
   );
 
   useEffect(() => {
@@ -272,17 +565,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     () => () => {
       imageCleanupRef.current?.();
       imageCleanupRef.current = null;
+      previewCleanupRef.current?.();
+      previewCleanupRef.current = null;
     },
     [],
   );
-
-  // Fade-in when poster becomes available
-  useEffect(() => {
-    if (poster) {
-      // Defer one frame to allow CSS transition to play
-      requestAnimationFrame(() => setVisible(true));
-    }
-  }, [!!poster]);
 
   // Desktop still locks body overflow directly; mobile uses html.lightbox-open
   // (via MobileViewportLock) so body locks without breaking rounded-drawer.
@@ -290,7 +577,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     if (!poster) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setVisible(false);
+        restoreHiddenSource();
+        setClosing(true);
         onClose();
       } else if (e.key === "ArrowLeft" && prevPoster && onNavigate) {
         keyboardNavRef.current = true;
@@ -308,33 +596,386 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [poster, prevPoster, nextPoster, onNavigate]);
+  }, [poster, prevPoster, nextPoster, onNavigate, onClose, restoreHiddenSource]);
 
   // Reset transient state on poster change
   const prevPosterIdRef = useRef<string | null>(null);
   useEffect(() => {
     setZoom(false);
     setCopied(false);
+    setPreviewLoaded(false);
+    setPosterAspect(null);
     setShowDetails(false);
+    setSheetPresent(false);
+    setClosing(false);
+    setClosingScrollTop(null);
+    closingRef.current = false;
+    isDraggingPosterRef.current = false;
+    touchStartYRef.current = null;
+    touchLastYRef.current = null;
 
     if (poster) {
       if (prevPosterIdRef.current && prevPosterIdRef.current !== poster.id) {
+        hasNavigatedInSessionRef.current = true;
         play("bloom");
       }
       prevPosterIdRef.current = poster.id;
     } else {
       prevPosterIdRef.current = null;
+      hasNavigatedInSessionRef.current = false;
     }
 
     // Reset keyboard flag after each navigation
     keyboardNavRef.current = false;
   }, [poster]);
 
+  useLayoutEffect(() => {
+    if (!poster) return;
+    const frame = stageFrameRef.current;
+    if (!frame || typeof frame.animate !== "function") return;
+
+    cancelActiveAnims();
+
+    if (keyboardNavRef.current) return;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobileViewport =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 767px)").matches;
+
+    if (reducedMotion) {
+      activeAnimRef.current = frame.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 160,
+        easing: SCRIM_EASING,
+      });
+      if (!hasNavigatedInSessionRef.current) {
+        if (!mobileViewport && scrimLayerRef.current && typeof scrimLayerRef.current.animate === "function") {
+          secondaryAnimsRef.current.push(
+            scrimLayerRef.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 160,
+              easing: SCRIM_EASING,
+            }),
+          );
+        }
+        if (ambientLayerRef.current && typeof ambientLayerRef.current.animate === "function") {
+          secondaryAnimsRef.current.push(
+            ambientLayerRef.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 160,
+              easing: SCRIM_EASING,
+            }),
+          );
+        }
+        if (desktopDetailsRef.current && typeof desktopDetailsRef.current.animate === "function") {
+          secondaryAnimsRef.current.push(
+            desktopDetailsRef.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 160,
+              easing: SCRIM_EASING,
+            }),
+          );
+        }
+      }
+    } else if (!hasNavigatedInSessionRef.current && initialSourceRect) {
+      const flip = computeFlipGeometry(initialSourceRect, frame.getBoundingClientRect());
+      if (flip) {
+        const src = findVisibleSourceTarget(poster.id);
+        if (src) hideSourceElement(src.el);
+      }
+      const openDurationMs = flip
+        ? computeFlipDuration(flip.distance, JUMP_OPEN_MIN_DURATION, JUMP_OPEN_MAX_DURATION, 0.12)
+        : 200;
+      const enterAnim = frame.animate(
+        [
+          {
+            transform: flip?.transform ?? "translate3d(0, 0, 0) scale(0.95)",
+            opacity: flip ? 1 : 0,
+          },
+          { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+        ],
+        { duration: openDurationMs, easing: flip ? FLIP_EASING : SCRIM_EASING },
+      );
+      enterAnim.onfinish = () => {
+        if (activeAnimRef.current === enterAnim && !closingRef.current) restoreHiddenSource();
+      };
+      enterAnim.oncancel = () => {
+        if (activeAnimRef.current === enterAnim && !closingRef.current) restoreHiddenSource();
+      };
+      activeAnimRef.current = enterAnim;
+    } else {
+      const startScale = hasNavigatedInSessionRef.current ? "0.96" : "0.95";
+      activeAnimRef.current = frame.animate(
+        [
+          { transform: `translate3d(0, 0, 0) scale(${startScale})`, opacity: 0 },
+          { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+        ],
+        { duration: 200, easing: SCRIM_EASING },
+      );
+    }
+
+    if (!reducedMotion && !hasNavigatedInSessionRef.current) {
+      if (!mobileViewport && scrimLayerRef.current && typeof scrimLayerRef.current.animate === "function") {
+        secondaryAnimsRef.current.push(
+          scrimLayerRef.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 180,
+            easing: SCRIM_EASING,
+          }),
+        );
+      }
+      if (ambientLayerRef.current && typeof ambientLayerRef.current.animate === "function") {
+        secondaryAnimsRef.current.push(
+          ambientLayerRef.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 220,
+            easing: SCRIM_EASING,
+          }),
+        );
+      }
+      if (desktopDetailsRef.current && typeof desktopDetailsRef.current.animate === "function") {
+        secondaryAnimsRef.current.push(
+          desktopDetailsRef.current.animate(
+            [
+              { transform: "translate3d(0, 8px, 0)", opacity: 0 },
+              { transform: "translate3d(0, 0, 0)", opacity: 1 },
+            ],
+            { duration: 220, delay: 40, easing: SCRIM_EASING, fill: "backwards" },
+          ),
+        );
+      }
+      if (closeBtnRef.current && typeof closeBtnRef.current.animate === "function") {
+        secondaryAnimsRef.current.push(
+          closeBtnRef.current.animate(
+            [
+              { transform: "scale(0.9)", opacity: 0 },
+              { transform: "scale(1)", opacity: 1 },
+            ],
+            { duration: 180, delay: 50, easing: FLIP_EASING, fill: "backwards" },
+          ),
+        );
+      }
+      if (mobileViewport && peekTriggerRef.current && typeof peekTriggerRef.current.animate === "function") {
+        secondaryAnimsRef.current.push(
+          peekTriggerRef.current.animate(
+            [
+              { transform: "translate3d(0, 100%, 0)", opacity: 0 },
+              { transform: "translate3d(0, 0, 0)", opacity: 1 },
+            ],
+            { duration: 240, delay: 30, easing: FLIP_EASING, fill: "backwards" },
+          ),
+        );
+      }
+    }
+
+    return () => {
+      if (!closingRef.current) {
+        cancelActiveAnims();
+        restoreHiddenSource();
+      }
+    };
+  }, [poster?.id, cancelActiveAnims, restoreHiddenSource]);
+
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      cancelActiveAnims();
+      restoreHiddenSource();
+    },
+    [cancelActiveAnims, restoreHiddenSource],
+  );
+
   const handleClose = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     setShowDetails(false);
-    setVisible(false);
-    setTimeout(onClose, 200);
+    setSheetPresent(false);
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      const targetScroll = savedMobileScrollRef.current;
+      document.documentElement.classList.remove("lightbox-open");
+      if (targetScroll > 0) window.scrollTo(0, targetScroll);
+      if (lightboxRootRef.current) {
+        lightboxRootRef.current.style.top = `${targetScroll}px`;
+      }
+      setClosingScrollTop(targetScroll);
+    }
+
+    const frame = stageFrameRef.current;
+    const scrim = scrimLayerRef.current;
+    const ambient = ambientLayerRef.current;
+    const details = desktopDetailsRef.current;
+    const closeBtn = closeBtnRef.current;
+    const peekTrigger = peekTriggerRef.current;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const parseOpacity = (el: HTMLElement | null) => {
+      if (!el) return 1;
+      const parsed = Number.parseFloat(getComputedStyle(el).opacity || "1");
+      return Number.isFinite(parsed) ? parsed : 1;
+    };
+
+    const scrimStartOpacity = parseOpacity(scrim);
+    const ambientStartOpacity = parseOpacity(ambient);
+    const detailsStartOpacity = parseOpacity(details);
+
+    for (const anim of secondaryAnimsRef.current) anim.cancel();
+    secondaryAnimsRef.current = [];
+
+    let hasTargetRect = false;
+    let closeDurationMs = JUMP_CLOSE_MIN_DURATION;
+    if (frame) {
+      // Capture live transform & opacity before cancelling active WAAPI and clearing drag inline styles.
+      const computed = getComputedStyle(frame);
+      const startTransform =
+        computed.transform && computed.transform !== "none"
+          ? computed.transform
+          : "translate3d(0, 0, 0) scale(1)";
+      const parsedFrameOpacity = Number.parseFloat(computed.opacity || "1");
+      const startOpacity = Number.isFinite(parsedFrameOpacity) ? parsedFrameOpacity : 1;
+      cancelStageAnim();
+      frame.style.transform = "";
+
+      if (typeof frame.animate === "function") {
+        if (reducedMotion) {
+          activeAnimRef.current = frame.animate(
+            [{ opacity: startOpacity }, { opacity: 0 }],
+            { duration: 160, easing: SCRIM_EASING, fill: "forwards" },
+          );
+        } else if (poster) {
+          const destTarget = findVisibleSourceTarget(poster.id);
+          const exitFlip = destTarget
+            ? computeFlipGeometry(destTarget.rect, frame.getBoundingClientRect())
+            : null;
+          if (destTarget && exitFlip) {
+            hasTargetRect = true;
+            closeDurationMs = computeFlipDuration(
+              exitFlip.distance,
+              JUMP_CLOSE_MIN_DURATION,
+              JUMP_CLOSE_MAX_DURATION,
+              0.15,
+            );
+            const fromRest =
+              startTransform === "translate3d(0, 0, 0) scale(1)" ||
+              startTransform === "matrix(1, 0, 0, 1, 0, 0)";
+            hideSourceElement(destTarget.el);
+            activeAnimRef.current = frame.animate(
+              [
+                { transform: startTransform, opacity: startOpacity },
+                { transform: exitFlip.transform, opacity: 1 },
+              ],
+              {
+                duration: closeDurationMs,
+                easing: fromRest ? RETURN_EASING : FLIP_EASING,
+                fill: "forwards",
+              },
+            );
+          } else {
+            activeAnimRef.current = frame.animate(
+              [
+                { transform: startTransform, opacity: startOpacity },
+                { transform: "translate3d(0, 0, 0) scale(0.96)", opacity: 0 },
+              ],
+              { duration: 200, easing: SCRIM_EASING, fill: "forwards" },
+            );
+          }
+        }
+      }
+    }
+
+    const exitMs = reducedMotion ? 160 : hasTargetRect ? closeDurationMs : 200;
+
+    if (scrim && typeof scrim.animate === "function") {
+      secondaryAnimsRef.current.push(
+        scrim.animate([{ opacity: scrimStartOpacity }, { opacity: 0 }], {
+          duration: exitMs,
+          easing: SCRIM_EASING,
+          fill: "forwards",
+        }),
+      );
+    }
+
+    if (ambient && typeof ambient.animate === "function") {
+      secondaryAnimsRef.current.push(
+        ambient.animate([{ opacity: ambientStartOpacity }, { opacity: 0 }], {
+          duration: reducedMotion ? 160 : Math.min(260, Math.round(exitMs * 0.72)),
+          easing: SCRIM_EASING,
+          fill: "forwards",
+        }),
+      );
+    }
+
+    if (details && typeof details.animate === "function") {
+      secondaryAnimsRef.current.push(
+        details.animate([{ opacity: detailsStartOpacity }, { opacity: 0 }], {
+          duration: reducedMotion ? 160 : 140,
+          easing: SCRIM_EASING,
+          fill: "forwards",
+        }),
+      );
+    }
+
+    if (closeBtn && typeof closeBtn.animate === "function") {
+      secondaryAnimsRef.current.push(
+        closeBtn.animate(
+          [
+            { opacity: parseOpacity(closeBtn), transform: "scale(1)" },
+            { opacity: 0, transform: reducedMotion ? "scale(1)" : "scale(0.9)" },
+          ],
+          { duration: 140, easing: SCRIM_EASING, fill: "forwards" },
+        ),
+      );
+    }
+
+    if (peekTrigger && typeof peekTrigger.animate === "function") {
+      secondaryAnimsRef.current.push(
+        peekTrigger.animate(
+          reducedMotion
+            ? [{ opacity: parseOpacity(peekTrigger) }, { opacity: 0 }]
+            : [
+                { transform: "translate3d(0, 0, 0)", opacity: parseOpacity(peekTrigger) },
+                { transform: "translate3d(0, 100%, 0)", opacity: 0 },
+              ],
+          { duration: 160, easing: SCRIM_EASING, fill: "forwards" },
+        ),
+      );
+    }
+
+    let finishedExit = false;
+    const finishClose = () => {
+      if (finishedExit) return;
+      finishedExit = true;
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      restoreHiddenSource();
+      onClose();
+    };
+
+    setClosing(true);
+    const exitAnim = activeAnimRef.current;
+    if (
+      exitAnim &&
+      exitAnim.finished &&
+      typeof exitAnim.finished.then === "function"
+    ) {
+      // Wait for WAAPI completion so slowed playback rates finish cleanly before unmount.
+      exitAnim.finished.then(finishClose, () => {});
+    } else if (exitAnim && "onfinish" in exitAnim) {
+      exitAnim.onfinish = finishClose;
+    } else {
+      closeTimerRef.current = window.setTimeout(finishClose, exitMs);
+    }
   };
+
+  const ambientBackground = useMemo(
+    () => (poster ? buildPosterAmbientBackground(poster.id) : ""),
+    [poster?.id],
+  );
 
   if (!poster) return null;
 
@@ -362,100 +1003,252 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
     } catch {}
   };
 
-  const actionButtons = (
-            <div className="grid w-full grid-cols-2 gap-2 sm:mt-auto sm:flex sm:w-auto sm:flex-row sm:items-stretch sm:pt-4">
-              <button
-                onClick={() => {
-                  const wasSaved = saved;
-                  toggle(poster.id);
-                  if (!wasSaved) {
-                    play("chime");
-                  }
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
-                style={{
+  const renderActionButtons = (variant: "desktop" | "mobile") => {
+    const isDesktop = variant === "desktop";
+    const desktopSurfaceCls =
+      "flex items-center justify-center gap-1.5 rounded-full border backdrop-blur-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] px-3 py-2 text-xs font-medium transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] active:scale-[0.97] whitespace-nowrap";
+    const baseBtnCls = isDesktop
+      ? `${desktopSurfaceCls} border-white/12 bg-[#0D0D0F]/84 text-[#F5F5F5] hoverable:hover:bg-[#17171B]/90 hoverable:hover:border-white/25`
+      : "inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95";
+    const iconSize = isDesktop ? 13 : 16;
+
+    // Mobile: compact 4-across icon dock (Artist First prototype footer).
+    // Same handlers as the desktop row below; desktop rendering is unchanged.
+    if (!isDesktop) {
+      const dockCellCls =
+        "flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-[11px] font-medium text-white/85 transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95";
+      return (
+        <div className="grid w-full grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const wasSaved = saved;
+              toggle(poster.id);
+              if (!wasSaved) {
+                play("chime");
+              }
+            }}
+            className={`${dockCellCls} ${
+              saved ? "border-[#FF6B6B] bg-[#FF6B6B]/20 text-[#FF8585]" : ""
+            }`}
+          >
+            <Heart size={16} fill={saved ? "#FF8585" : "none"} />
+            <span>{saved ? "Pinned" : "Pin"}</span>
+          </button>
+
+          <button type="button" onClick={() => setCollectionOpen(true)} className={dockCellCls}>
+            <FolderPlus size={16} />
+            <span>Collect</span>
+          </button>
+
+          <button type="button" onClick={() => setShareOpen(true)} className={dockCellCls}>
+            <Share2 size={16} />
+            <span>Share</span>
+          </button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="More poster actions" className={dockCellCls}>
+                <MoreHorizontal size={16} />
+                <span>More</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
+            >
+              {downloadSources.length > 0 && (
+                <>
+                  <DropdownMenuLabel className="text-sm text-white/55">Download</DropdownMenuLabel>
+                  {downloadSources.map((source) => (
+                    <DropdownMenuItem key={source.kind} asChild>
+                      <a
+                        href={posterDownloadHref(poster!.id, source.kind)}
+                        aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
+                        className="flex-col items-start gap-0.5 py-2"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Download size={16} />
+                          {source.kind === "original" ? "Original poster" : "Optimized poster"}
+                        </span>
+                        <span className="pl-6 text-xs text-white/50">
+                          {source.kind === "original"
+                            ? "JPEG/PNG · original quality"
+                            : "WebP · smaller file"}
+                        </span>
+                      </a>
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={
+          isDesktop
+            ? "flex flex-wrap lg:grid lg:grid-cols-4 gap-2"
+            : "grid w-full grid-cols-2 gap-2"
+        }
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const wasSaved = saved;
+            toggle(poster.id);
+            if (!wasSaved) {
+              play("chime");
+            }
+          }}
+          className={
+            isDesktop
+              ? `${desktopSurfaceCls} ${
+                  saved
+                    ? "border-[#FF6B6B] bg-[#FF6B6B]/20 text-[#FF8585]"
+                    : "border-white/12 bg-[#0D0D0F]/84 text-[#F5F5F5] hoverable:hover:bg-[#17171B]/90 hoverable:hover:border-white/25"
+                }`
+              : "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95"
+          }
+          style={
+            isDesktop
+              ? undefined
+              : {
                   backgroundColor: saved ? "#FF6B6B" : "transparent",
                   color: saved ? "#121212" : "#F5F5F5",
                   border: `1px solid ${saved ? "#FF6B6B" : "rgba(255,255,255,0.15)"}`,
-                }}
-              >
-                <Heart size={16} fill={saved ? "#121212" : "none"} />
-                {saved ? "Pinned" : "Pin it"}
-              </button>
+                }
+          }
+        >
+          <Heart
+            size={iconSize}
+            fill={saved ? (isDesktop ? "#FF8585" : "#121212") : "none"}
+          />
+          <span>{saved ? "Pinned" : "Pin it"}</span>
+        </button>
 
-              <button
-                onClick={() => setCollectionOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <FolderPlus size={16} />
-                Collection
-              </button>
-              <button
-                onClick={() => setShareOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-              >
-                <Share2 size={16} />
-                Share
-              </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    aria-label="More poster actions"
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95"
-                  >
-                    <MoreHorizontal size={16} />
-                    More
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
-                >
-                  {downloadSources.length > 0 && (
-                    <>
-                      <DropdownMenuLabel className="text-[11px] uppercase tracking-widest text-white/50">
-                        Download
-                      </DropdownMenuLabel>
-                      {downloadSources.map((source) => (
-                        <DropdownMenuItem key={source.kind} asChild>
-                          <a
-                            href={posterDownloadHref(poster!.id, source.kind)}
-                            aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
-                            className="flex-col items-start gap-0.5 py-2"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Download size={16} />
-                              {source.kind === "original" ? "Original poster" : "Optimized poster"}
-                            </span>
-                            <span className="pl-6 text-xs text-white/50">
-                              {source.kind === "original"
-                                ? "JPEG/PNG · original quality"
-                                : "WebP · smaller file"}
-                            </span>
-                          </a>
-                        </DropdownMenuItem>
-                      ))}
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-  );
+        <button
+          type="button"
+          onClick={() => setCollectionOpen(true)}
+          className={baseBtnCls}
+        >
+          <FolderPlus size={iconSize} />
+          <span>{isDesktop ? "Collect" : "Collection"}</span>
+        </button>
 
-  // Skip content animation when navigating via keyboard (instant) per none-keyboard-navigation rule
-  const skipAnimation = keyboardNavRef.current;
+        <button
+          type="button"
+          onClick={() => setShareOpen(true)}
+          className={baseBtnCls}
+        >
+          <Share2 size={iconSize} />
+          <span>Share</span>
+        </button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More poster actions"
+              className={baseBtnCls}
+            >
+              <MoreHorizontal size={iconSize} />
+              <span>More</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="border-white/15 bg-[#1c1c1c] text-[#F5F5F5]"
+          >
+            {downloadSources.length > 0 && (
+              <>
+                <DropdownMenuLabel className="text-sm text-white/55">
+                  Download
+                </DropdownMenuLabel>
+                {downloadSources.map((source) => (
+                  <DropdownMenuItem key={source.kind} asChild>
+                    <a
+                      href={posterDownloadHref(poster!.id, source.kind)}
+                      aria-label={`Download ${source.kind} poster, ${source.kind === "original" ? "JPEG or PNG, original quality" : "WebP, smaller file"}`}
+                      className="flex-col items-start gap-0.5 py-2"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Download size={16} />
+                        {source.kind === "original" ? "Original poster" : "Optimized poster"}
+                      </span>
+                      <span className="pl-6 text-xs text-white/50">
+                        {source.kind === "original"
+                          ? "JPEG/PNG · original quality"
+                          : "WebP · smaller file"}
+                      </span>
+                    </a>
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  };
+
+  const effectiveAspect =
+    posterAspect ??
+    (!hasNavigatedInSessionRef.current && initialSourceRect && initialSourceRect.height > 0
+      ? Math.max(0.45, Math.min(1.6, initialSourceRect.width / initialSourceRect.height))
+      : 2 / 3);
+
   return (
     <div
+      ref={lightboxRootRef}
       onClick={handleClose}
-      className="lightbox-root absolute inset-x-0 top-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col bg-black md:fixed md:inset-0 md:z-50 md:h-auto md:max-h-none md:items-center md:justify-center md:overflow-y-auto md:bg-black/95 px-0 py-0 md:px-8 md:py-8 transition-opacity duration-200"
+      className={`lightbox-root absolute inset-x-0 top-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col md:fixed md:inset-0 md:z-50 md:h-auto md:max-h-none md:items-center md:justify-center md:overflow-y-auto px-0 py-0 md:px-8 md:py-8 ${
+        closing ? "bg-transparent pointer-events-none" : "bg-black md:bg-transparent pointer-events-auto"
+      }`}
       style={{
-        opacity: visible ? 1 : 0,
-        pointerEvents: visible ? "auto" : "none",
+        top: closingScrollTop !== null ? `${closingScrollTop}px` : undefined,
       }}
     >
+      {/* Decoupled backdrop scrim so parent opacity never clips FLIP launch or double-dims return */}
+      <div
+        ref={scrimLayerRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-black md:bg-black/95"
+      />
+
+      {/* Poster palette dominant color + gaussian blur ambient backdrop */}
+      <div
+        ref={ambientLayerRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div
+          className="absolute inset-0 scale-110 blur-[56px] md:blur-[88px] transform-gpu will-change-transform transition-[background] duration-300"
+          style={{ background: ambientBackground }}
+        />
+        <div className="absolute inset-0 scale-125 opacity-45 blur-[48px] md:blur-[72px] saturate-150 transform-gpu">
+          <PosterImage
+            key={`${poster.id}-ambient`}
+            poster={poster}
+            purpose="gallery"
+            alt=""
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/75" />
+      </div>
+
       <button
-        onClick={handleClose}
+        ref={closeBtnRef}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleClose();
+        }}
         aria-label="Close"
         className="absolute md:fixed right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-[#F5F5F5] backdrop-blur transition-transform duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/20 active:scale-90"
       >
@@ -463,17 +1256,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
       </button>
 
       <div
-        key={poster.id}
         onClick={(e) => e.stopPropagation()}
-        className={`grid min-h-0 flex-1 w-full overflow-hidden pb-[76px] md:flex-none md:h-auto md:overflow-visible md:pb-0 max-w-6xl gap-6 md:grid-cols-[3fr_2fr] ${
-          skipAnimation ? "" : "animate-in fade-in zoom-in-95 duration-200 ease-out"
-        }`}
+        className="relative z-10 grid min-h-0 flex-1 w-full overflow-visible pb-[76px] md:flex-none md:h-auto md:pb-0 max-w-6xl gap-6 md:grid-cols-[3fr_2fr]"
       >
         <div
           className="flex flex-col items-center justify-center w-full h-full md:h-auto px-4 py-3 md:p-0"
           onTouchStart={handlePosterTouchStart}
           onTouchMove={handlePosterTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
         >
           <div className="relative flex items-start justify-center group/nav w-full">
             {/* Previous Arrow Button Indicator */}
@@ -491,12 +1282,32 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             )}
 
             <div
-              className={`relative flex items-center justify-center aspect-[2/3] max-h-[calc(100dvh-140px)] md:max-h-[85vh] w-full max-w-[56.67vh] transition-transform duration-200 ease-[var(--ease-out)] rounded-xl ${
-                imageStatus !== "loaded"
+              key={poster.id}
+              ref={stageFrameRef}
+              style={{
+                transformOrigin: "center center",
+                aspectRatio: `${effectiveAspect}`,
+                width: `min(100%, calc(var(--stage-max-h) * ${effectiveAspect}))`,
+              }}
+              className={`relative flex items-center justify-center [--stage-max-h:calc(100dvh-140px)] md:[--stage-max-h:85vh] max-h-[calc(100dvh-140px)] md:max-h-[85vh] rounded-2xl ${
+                zoom ? "overflow-visible" : "overflow-hidden"
+              } ${
+                imageStatus !== "loaded" && !previewLoaded
                   ? "bg-white/[0.05] border border-white/5"
                   : "border border-transparent"
               }`}
             >
+              {!zoom && imageStatus !== "error" && (
+                <PosterImage
+                  key={`${poster.id}-preview`}
+                  ref={setPreviewRef}
+                  poster={poster}
+                  purpose="gallery"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full rounded-2xl object-contain"
+                />
+              )}
               <PosterImage
                 ref={setImageRef}
                 key={`${poster.id}-${imagePurpose}`}
@@ -507,23 +1318,19 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                 onError={() => markImage("error")}
                 onTerminalError={() => markImage("error")}
                 onClick={() => setZoom((z) => !z)}
-                className={`max-h-[calc(100dvh-140px)] md:max-h-[85vh] w-full cursor-zoom-in rounded-lg object-contain transition-transform duration-200 ease-[var(--ease-out)] ${
-                  imageStatus === "loaded" ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                className={`relative h-full w-full cursor-zoom-in rounded-2xl object-contain transition-[transform,opacity] duration-200 ease-[var(--ease-out)] ${
+                  imageStatus === "loaded" ? "opacity-100" : "opacity-0"
                 }`}
                 style={zoom ? { transform: "scale(1.25)", cursor: "zoom-out" } : undefined}
               />
-              {imageStatus === "loading" && (
+              {imageStatus === "loading" && !previewLoaded && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
                   <div className="relative flex items-center justify-center">
-                    <div className="absolute w-20 h-20 rounded-full bg-[#FF6B6B]/5 blur-xl animate-pulse" />
                     <FilmReelIcon
                       className="w-14 h-14 text-[#FF6B6B]/80 animate-spin"
                       style={{ animationDuration: "3.5s" }}
                     />
                   </div>
-                  <span className="text-[10px] tracking-[0.25em] font-mono text-white/55 uppercase animate-pulse">
-                    Loading Poster
-                  </span>
                 </div>
               )}
               {imageStatus === "error" && (
@@ -531,10 +1338,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   role="status"
                   className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center"
                 >
-                  <span className="text-[10px] tracking-[0.25em] font-mono text-white/55 uppercase">
-                    Image unavailable
-                  </span>
-                  <span className="text-xs text-white/50">This poster could not be loaded.</span>
+                  <span className="text-sm text-white/60">This poster could not be loaded.</span>
                 </div>
               )}
             </div>
@@ -578,42 +1382,45 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
           )}
         </div>
 
-        {/* Desktop details */}
-        <div className="hidden md:flex md:flex-col md:gap-4 overflow-y-auto px-0 py-0">
+        {/* Desktop details — Dual Float: smoked reading plate + standalone action pills */}
+        <div
+          ref={desktopDetailsRef}
+          className="hidden md:flex md:flex-col md:justify-center md:gap-3 overflow-visible px-0 py-0"
+        >
+          <div className="rounded-2xl border border-white/12 bg-[#0D0D0F]/84 backdrop-blur-2xl shadow-[0_12px_28px_rgba(0,0,0,0.26)] p-6 flex flex-col gap-4">
             <div>
-              <div className="hidden md:flex items-start justify-between gap-4">
-                <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] sm:text-4xl flex-1 font-heading">
-                  {poster.title}
-                </h2>
-              </div>
-              <div className="mt-0 md:mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
-                <span className="font-medium text-white/80">{poster.year}</span>
-                {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
-                  poster.collectionName ||
-                  poster.mediaType) && (
-                  <>
-                    <span className="text-white/30">•</span>
-                    {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
-                      <span className="rounded bg-[#FF6B6B]/15 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#FF6B6B] font-semibold">
-                        Season {poster.seasonNumber}
-                      </span>
-                    ) : poster.collectionName ? (
-                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
-                        {poster.collectionName}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-white/65 capitalize font-medium">
-                        {poster.mediaType}
-                      </span>
-                    )}
-                  </>
-                )}
-                <span className="text-white/30">•</span>
+              <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] lg:text-4xl font-heading">
+                {poster.title}
+              </h2>
+              <div className="mt-2 flex flex-col gap-1 text-sm text-white/80">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold text-[#F5F5F5] tabular-nums">{poster.year}</span>
+                  {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
+                    poster.collectionName ||
+                    poster.mediaType) && (
+                    <>
+                      <span className="text-white/35">•</span>
+                      {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
+                        <span className="rounded bg-[#FF6B6B]/18 border border-[#FF6B6B]/30 px-2 py-0.5 text-xs text-[#FF8585] font-semibold">
+                          Season {poster.seasonNumber}
+                        </span>
+                      ) : poster.collectionName ? (
+                        <span className="rounded bg-white/12 px-2 py-0.5 text-xs text-[#F5F5F5]">
+                          {poster.collectionName}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-white/75 capitalize font-medium">
+                          {poster.mediaType}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center text-xs text-white/65">
                   <span>{poster.style}</span>
                   {poster.genre.map((g) => (
                     <span key={g}>
-                      <span className="mx-1 text-white/30">/</span>
+                      <span className="mx-1.5 text-white/35">/</span>
                       {g}
                     </span>
                   ))}
@@ -621,14 +1428,14 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               </div>
             </div>
 
-            {/* Structured Details Card */}
-            <div className="rounded-xl border border-white/5 bg-white/[0.05] px-4 py-1 flex flex-col divide-y divide-white/5">
+            {/* Structured Details */}
+            <div className="flex flex-col divide-y divide-white/10 border-t border-white/10">
               {/* Artist Row */}
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Artist
                 </span>
-                <div className="text-sm text-white/85">
+                <div className="text-sm text-[#F5F5F5]">
                   {poster.artists && poster.artists.length > 0 ? (
                     poster.artists.map((art, idx) => (
                       <span key={idx} className="inline-flex items-center flex-wrap">
@@ -638,12 +1445,12 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                             to="/artist/$slug"
                             params={{ slug: slugifyArtist(art.name) }}
                             preload="intent"
-                            className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                            className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                           >
                             {art.name}
                           </Link>
                         ) : (
-                          <span className="font-medium text-white/60">{art.name || "Unknown"}</span>
+                          <span className="font-medium text-white/65">{art.name || "Unknown"}</span>
                         )}
                       </span>
                     ))
@@ -653,13 +1460,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         to="/artist/$slug"
                         params={{ slug: slugifyArtist(poster.artist) }}
                         preload="intent"
-                        className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                        className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                       >
                         {poster.artist}
                       </Link>
                     </span>
                   ) : (
-                    <span className="font-medium text-white/60">
+                    <span className="font-medium text-white/65">
                       {(poster.artist as string | undefined)?.trim() || "Unknown"}
                     </span>
                   )}
@@ -668,11 +1475,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Artist Social Row */}
               {artistSocials.length > 0 && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    Artist Social
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
+                    Links
                   </span>
-                  <div className="text-sm text-white/85 flex flex-wrap gap-x-3 gap-y-1">
+                  <div className="text-sm text-[#F5F5F5] flex flex-wrap gap-x-3 gap-y-1">
                     {artistSocials.map((url, idx) => {
                       const displayLabel = (() => {
                         try {
@@ -688,10 +1495,10 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                         >
                           <span>{displayLabel}</span>
-                          <ExternalLink size={11} className="opacity-50" />
+                          <ExternalLink size={11} className="opacity-65" />
                         </a>
                       );
                     })}
@@ -700,20 +1507,20 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               )}
 
               {/* Source Row */}
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Source
                 </span>
-                <div className="text-sm text-white/85">
+                <div className="text-sm text-[#F5F5F5]">
                   {poster.sourceUrl ? (
                     <a
                       href={poster.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                     >
                       <span>{poster.source}</span>
-                      <ExternalLink size={11} className="opacity-50" />
+                      <ExternalLink size={11} className="opacity-65" />
                     </a>
                   ) : (
                     <span className="text-[#F5F5F5]">{poster.source}</span>
@@ -723,9 +1530,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Databases Row */}
               {(poster.imdbId || poster.tmdbId) && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    View On
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
+                    View on
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {poster.imdbId && (
@@ -733,11 +1540,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         href={`https://www.imdb.com/title/${poster.imdbId}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/10 border border-[#F5C518]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <ImdbIcon className="w-3 h-3 text-[#F5C518]" />
                         <span>IMDb</span>
-                        <ExternalLink size={9} />
+                        <ExternalLink size={10} />
                       </a>
                     )}
                     {poster.tmdbId && (
@@ -749,11 +1556,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/10 border border-[#01B4E4]/20 px-2 py-0.5 text-[10px] font-semibold text-[#01B4E4] hoverable:hover:bg-[#01B4E4]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
-                        <TmdbIcon className="w-3 h-3 text-[#01B4E4]" />
+                        <TmdbIcon className="w-3 h-3" />
                         <span>TMDb</span>
-                        <ExternalLink size={9} />
+                        <ExternalLink size={10} />
                       </a>
                     )}
                   </div>
@@ -762,15 +1569,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Libraries Row */}
               {poster.libraryNames && poster.libraryNames.length > 0 && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 pt-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     Libraries
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {poster.libraryNames.map((lib) => (
                       <span
                         key={lib}
-                        className="rounded bg-[#FF6B6B]/5 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-medium text-[#FF6B6B]/90"
+                        className="rounded bg-[#FF6B6B]/12 border border-[#FF6B6B]/30 px-2.5 py-0.5 text-[11px] font-medium text-[#FF8C8C]"
                       >
                         {lib}
                       </span>
@@ -781,7 +1588,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             </div>
 
             {poster.note && (
-              <p className="border-l-2 border-white/15 pl-3.5 italic text-sm text-white/65 leading-relaxed py-0.5">
+              <p className="border-l-2 border-[#FF6B6B]/50 pl-3.5 italic text-sm text-white/75 leading-relaxed">
                 "{poster.note}"
               </p>
             )}
@@ -790,29 +1597,44 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               poster.artist.toLowerCase() === "unknown" ||
               !poster.source ||
               poster.source.toLowerCase() === "unknown") && (
-              <p className="text-[11px] leading-relaxed text-white/50">
+              <p className="text-[11px] leading-relaxed text-white/55">
                 Know the artist or source of this poster? Reach out via socials on the{" "}
                 <Link
                   to="/about"
-                  className="text-white/60 underline hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                  className="text-white/75 underline hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                 >
                   About
                 </Link>{" "}
                 page so I can update the details!
               </p>
             )}
+          </div>
 
-{actionButtons}
+          {renderActionButtons("desktop")}
         </div>
       </div>
 
       {/* Mobile details sheet (rounded-drawer) */}
       <div className="md:hidden" onClick={(e) => e.stopPropagation()}>
-        <MobileViewportLock resetKey={`${poster.id}:${showDetails}`} />
+        <MobileViewportLock
+          resetKey={`${poster.id}:${showDetails}`}
+          unlocked={closingScrollTop !== null}
+          savedScrollRef={savedMobileScrollRef}
+        />
         <RoundedDrawerProvider>
-          <RoundedDrawer open={showDetails} onOpenChange={setShowDetails}>
+          <RoundedDrawer
+            open={showDetails}
+            onOpenChange={(next) => {
+              if (next) setSheetPresent(true);
+              setShowDetails(next);
+            }}
+            onOpenChangeComplete={(next) => {
+              if (!next) setSheetPresent(false);
+            }}
+          >
             <RoundedDrawerTrigger
-              className="pointer-events-auto absolute z-10 bg-[#1c1c1c] px-6 pt-3 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-[opacity,transform,background-color] duration-150 active:scale-[0.99] data-[popup-open]:pointer-events-none data-[popup-open]:opacity-0"
+              ref={peekTriggerRef}
+              className="pointer-events-auto absolute z-10 bg-[#1c1c1c] px-6 pt-3 text-left shadow-[0_-8px_30px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] active:scale-[0.99]"
               style={{
                 left: "var(--rd-inset, 8px)",
                 right: "var(--rd-inset, 8px)",
@@ -828,14 +1650,21 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                   <span className="text-sm font-semibold text-[#F5F5F5]">{poster.title}</span>
                   <span className="ml-2 text-xs text-white/55">{poster.year}</span>
                 </div>
-                <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
+                <span className="flex items-center gap-1.5 text-sm text-white/55">
                   Details
                   <span className="text-xs text-[#FF6B6B]">▲</span>
                 </span>
               </div>
             </RoundedDrawerTrigger>
 
-            <RoundedDrawerContent className="lightbox-details-sheet flex flex-col text-left">
+            <RoundedDrawerContent
+              ref={setDrawerRef}
+              className="lightbox-details-sheet flex flex-col text-left"
+              style={{
+                height: "fit-content",
+                maxHeight: "calc(var(--rd-screen-bottom, 100dvh) - var(--rd-inset, 8px) - 64px)",
+              }}
+            >
               <RoundedDrawerHeader
                 className="text-left"
                 style={{
@@ -856,44 +1685,45 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                 </div>
                 <RoundedDrawerClose
                   aria-label="Close details"
-                  className="flex shrink-0 items-center gap-1.5 self-start text-[10px] font-mono uppercase tracking-wider text-white/55 transition-colors duration-150 hover:text-white"
+                  className="flex shrink-0 items-center gap-1.5 self-start text-xs text-white/55 transition-colors duration-150 hover:text-white"
                 >
-                  <span>Swipe down</span>
+                  <span>Close</span>
                   <span className="text-[10px] text-[#FF6B6B]">▼</span>
                 </RoundedDrawerClose>
               </RoundedDrawerHeader>
 
-              <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+5.25rem)]">
+              <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+4rem)]">
                   <div className="flex flex-col gap-4">
             <div>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-white/70">
-                <span className="font-medium text-white/80">{poster.year}</span>
+              <div className="flex flex-col gap-1 text-sm text-white/80">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold text-[#F5F5F5] tabular-nums">{poster.year}</span>
                 {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
                   poster.collectionName ||
                   poster.mediaType) && (
                   <>
-                    <span className="text-white/30">•</span>
+                    <span className="text-white/35">•</span>
                     {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
-                      <span className="rounded bg-[#FF6B6B]/15 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#FF6B6B] font-semibold">
+                      <span className="rounded bg-[#FF6B6B]/18 border border-[#FF6B6B]/30 px-2 py-0.5 text-xs text-[#FF8585] font-semibold">
                         Season {poster.seasonNumber}
                       </span>
                     ) : poster.collectionName ? (
-                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/70">
+                      <span className="rounded bg-white/12 px-2 py-0.5 text-xs text-[#F5F5F5]">
                         {poster.collectionName}
                       </span>
                     ) : (
-                      <span className="text-xs text-white/65 capitalize font-medium">
+                      <span className="text-xs text-white/75 capitalize font-medium">
                         {poster.mediaType}
                       </span>
                     )}
                   </>
                 )}
-                <span className="text-white/30">•</span>
+                </div>
                 <div className="flex flex-wrap items-center text-xs text-white/65">
                   <span>{poster.style}</span>
                   {poster.genre.map((g) => (
                     <span key={g}>
-                      <span className="mx-1 text-white/30">/</span>
+                      <span className="mx-1.5 text-white/35">/</span>
                       {g}
                     </span>
                   ))}
@@ -902,13 +1732,13 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             </div>
 
             {/* Structured Details Card */}
-            <div className="rounded-xl border border-white/5 bg-white/[0.05] px-4 py-1 flex flex-col divide-y divide-white/5">
+            <div className="flex flex-col">
               {/* Artist Row */}
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Artist
                 </span>
-                <div className="text-sm text-white/85">
+                <div className="text-sm text-[#F5F5F5]">
                   {poster.artists && poster.artists.length > 0 ? (
                     poster.artists.map((art, idx) => (
                       <span key={idx} className="inline-flex items-center flex-wrap">
@@ -918,7 +1748,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                             to="/artist/$slug"
                             params={{ slug: slugifyArtist(art.name) }}
                             preload="intent"
-                            className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                            className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                           >
                             {art.name}
                           </Link>
@@ -933,7 +1763,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         to="/artist/$slug"
                         params={{ slug: slugifyArtist(poster.artist) }}
                         preload="intent"
-                        className="font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                        className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                       >
                         {poster.artist}
                       </Link>
@@ -948,11 +1778,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Artist Social Row */}
               {artistSocials.length > 0 && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    Artist Social
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
+                    Links
                   </span>
-                  <div className="text-sm text-white/85 flex flex-wrap gap-x-3 gap-y-1">
+                  <div className="text-sm text-[#F5F5F5] flex flex-wrap gap-x-3 gap-y-1">
                     {artistSocials.map((url, idx) => {
                       const displayLabel = (() => {
                         try {
@@ -968,10 +1798,10 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                         >
                           <span>{displayLabel}</span>
-                          <ExternalLink size={11} className="opacity-50" />
+                          <ExternalLink size={11} className="opacity-65" />
                         </a>
                       );
                     })}
@@ -980,20 +1810,20 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               )}
 
               {/* Source Row */}
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Source
                 </span>
-                <div className="text-sm text-white/85">
+                <div className="text-sm text-[#F5F5F5]">
                   {poster.sourceUrl ? (
                     <a
                       href={poster.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                     >
                       <span>{poster.source}</span>
-                      <ExternalLink size={11} className="opacity-50" />
+                      <ExternalLink size={11} className="opacity-65" />
                     </a>
                   ) : (
                     <span className="text-[#F5F5F5]">{poster.source}</span>
@@ -1003,9 +1833,9 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Databases Row */}
               {(poster.imdbId || poster.tmdbId) && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
-                    View On
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
+                    View on
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {poster.imdbId && (
@@ -1013,7 +1843,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         href={`https://www.imdb.com/title/${poster.imdbId}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/10 border border-[#F5C518]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <ImdbIcon className="w-3 h-3 text-[#F5C518]" />
                         <span>IMDb</span>
@@ -1029,7 +1859,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/10 border border-[#01B4E4]/20 px-2 py-0.5 text-[10px] font-semibold text-[#01B4E4] hoverable:hover:bg-[#01B4E4]/20 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <TmdbIcon className="w-3 h-3 text-[#01B4E4]" />
                         <span>TMDb</span>
@@ -1042,15 +1872,15 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
               {/* Libraries Row */}
               {poster.libraryNames && poster.libraryNames.length > 0 && (
-                <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                  <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     Libraries
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {poster.libraryNames.map((lib) => (
                       <span
                         key={lib}
-                        className="rounded bg-[#FF6B6B]/5 border border-[#FF6B6B]/25 px-2 py-0.5 text-[10px] font-medium text-[#FF6B6B]/90"
+                        className="rounded bg-[#FF6B6B]/12 border border-[#FF6B6B]/30 px-2.5 py-0.5 text-[11px] font-medium text-[#FF8C8C]"
                       >
                         {lib}
                       </span>
@@ -1061,7 +1891,7 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
             </div>
 
             {poster.note && (
-              <p className="border-l-2 border-white/15 pl-3.5 italic text-sm text-white/65 leading-relaxed py-0.5">
+              <p className="border-l-2 border-[#FF6B6B]/50 pl-3.5 italic text-sm text-white/75 leading-relaxed">
                 "{poster.note}"
               </p>
             )}
@@ -1070,11 +1900,11 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
               poster.artist.toLowerCase() === "unknown" ||
               !poster.source ||
               poster.source.toLowerCase() === "unknown") && (
-              <p className="text-[11px] leading-relaxed text-white/50">
+              <p className="text-[11px] leading-relaxed text-white/55">
                 Know the artist or source of this poster? Reach out via socials on the{" "}
                 <Link
                   to="/about"
-                  className="text-white/60 underline hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                  className="text-white/75 underline hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                 >
                   About
                 </Link>{" "}
@@ -1084,8 +1914,8 @@ export function Lightbox({ poster, posters = [], onNavigate, onClose }: Props) {
 
                   </div>
               </RoundedDrawerBody>
-              <RoundedDrawerFooter className="lightbox-drawer-footer border-t border-white/10 pt-3">
-                {actionButtons}
+              <RoundedDrawerFooter className="lightbox-drawer-footer pt-3">
+                {renderActionButtons("mobile")}
               </RoundedDrawerFooter>
             </RoundedDrawerContent>
           </RoundedDrawer>

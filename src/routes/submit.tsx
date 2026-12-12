@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Sparkles, Palette, Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { submitPosterToNotion } from "@/lib/notion";
 import { pageHead, SITE_DEFAULT_IMAGE } from "@/lib/seo";
 import { webpageEntity, withJsonLd } from "@/lib/structured-data";
@@ -98,18 +98,11 @@ function Submit() {
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: "#000000", color: "#F5F5F5" }}>
       <Header showSearch={false} />
       <main className="mx-auto w-full max-w-xl px-6 py-16 flex-grow flex flex-col justify-center">
-        <span className="text-sm tracking-[0.3em] font-display text-[#FF6B6B]">
-          SUBMIT ALTERNATIVE ART
-        </span>
-        <h1 className="mt-2 text-3xl font-semibold sm:text-4xl font-heading">
+        <h1 className="text-3xl font-semibold sm:text-4xl font-heading">Submit a poster</h1>
+        <p className="mt-3 text-sm text-white/60">
           {role === "fan"
-            ? "Submit Custom Movie Poster Designs"
-            : "Showcase Your Fan-Made Film Art"}
-        </h1>
-        <p className="mt-3 text-white/60 text-sm">
-          {role === "fan"
-            ? "Discovered alternative movie posters or custom print illustrations you love? Share them with us, and we'll credit the original poster artist in our archive."
-            : "Are you an independent graphic designer or illustrator? Submit your own alternative movie posters and vector designs directly to our curated gallery."}
+            ? "Share a poster you found. We’ll credit the artist."
+            : "Submit a poster you made."}
         </p>
 
         {/* Role Selector Toggle */}
@@ -123,8 +116,7 @@ function Submit() {
                 : "text-white/60 hover:text-white"
             }`}
           >
-            <Sparkles size={12} />
-            I'M A FAN
+            Fan
           </button>
           <button
             type="button"
@@ -135,8 +127,7 @@ function Submit() {
                 : "text-white/60 hover:text-white"
             }`}
           >
-            <Palette size={12} />
-            I'M THE ARTIST
+            Artist
           </button>
         </div>
 
@@ -149,8 +140,7 @@ function Submit() {
               Submission Received!
             </h3>
             <p className="mt-2 text-sm text-white/65 leading-relaxed">
-              Thanks for sharing! Our team reviews every submission for styling, resolution, and
-              credit details before publishing.
+              Thanks. I’ll review it before it goes in the gallery.
             </p>
             <button
               onClick={resetForm}
@@ -249,7 +239,7 @@ function Submit() {
             )}
 
             <div>
-              <label className="mb-1.5 block text-xs uppercase tracking-widest text-white/55">
+              <label className="mb-1.5 block text-sm text-white/70">
                 Additional Notes
               </label>
               <textarea
@@ -289,7 +279,7 @@ function Field({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs uppercase tracking-widest text-white/55">
+      <label className="mb-1.5 block text-sm text-white/70">
         {label}
       </label>
       <input

@@ -6,18 +6,21 @@ import { useSaved } from "@/lib/saved";
 import { useCornerSmoothing } from "@/lib/smoothing";
 import { play } from "cuelume";
 import { PosterImage } from "./PosterImage";
+import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 
 interface Props {
   poster: Poster;
+  galleryPosters?: Poster[];
   onContextMenu: (x: number, y: number, poster: Poster) => void;
 }
 
 // Global cache to track which image URLs have already finished loading
 const loadedImages = new Set<string>();
 
-export function PosterCard({ poster, onContextMenu }: Props) {
+export function PosterCard({ poster, galleryPosters, onContextMenu }: Props) {
   const [loaded, setLoaded] = useState(() => loadedImages.has(poster.image));
   const { isSaved, toggle } = useSaved();
+  const lightbox = useOptionalPosterLightbox();
   const saved = isSaved(poster.id);
   const imgRef = useRef<HTMLImageElement>(null);
   const touchTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -78,13 +81,28 @@ export function PosterCard({ poster, onContextMenu }: Props) {
   };
 
   // After a long-press the browser still fires click: suppress it so the
-  // context-menu gesture never also follows the poster link. Plain clicks are
-  // left alone — native anchor navigation handles them (no JS navigation).
+  // context-menu gesture never also follows the poster link. Plain left-clicks
+  // open the in-app Lightbox overlay so the gallery keeps its state & scroll.
   const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (longPressActive) {
       e.preventDefault();
       e.stopPropagation();
       setLongPressActive(false);
+      return;
+    }
+    if (
+      lightbox &&
+      !e.defaultPrevented &&
+      e.button === 0 &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      lightbox.openPoster(poster, galleryPosters ?? [poster], {
+        sourceRect: e.currentTarget.getBoundingClientRect(),
+      });
     }
   };
 
@@ -92,6 +110,7 @@ export function PosterCard({ poster, onContextMenu }: Props) {
     <div className="group relative w-full">
       <Link
         ref={cardSmoothing.ref}
+        data-poster-source-id={poster.id}
         to="/poster/$id"
         params={{ id: poster.id }}
         onClick={handleCardClick}
@@ -99,7 +118,7 @@ export function PosterCard({ poster, onContextMenu }: Props) {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onTouchMove={handleTouchMove}
-        className="relative block w-full overflow-hidden text-left transition-[transform,box-shadow] duration-[180ms] ease-[var(--ease-out)] hoverable:hover:scale-[1.02] active:scale-[0.97] hoverable:hover:shadow-2xl"
+        className="relative block w-full overflow-hidden text-left transition-transform duration-[160ms] ease-[var(--ease-out)] hoverable:hover:scale-[1.02] active:scale-[0.97] hoverable:hover:shadow-2xl"
         style={{ backgroundColor: "#1E1E1E", ...cardSmoothing.style }}
       >
         <div className="relative w-full" style={{ aspectRatio: "2 / 3" }}>

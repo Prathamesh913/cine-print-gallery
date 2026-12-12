@@ -10,7 +10,6 @@ export interface RelatedFilm {
 }
 
 interface Props {
-  eyebrow: string;
   heading: string;
   meta: Array<{ label: string; value: string }>;
   description: string;
@@ -27,7 +26,6 @@ interface Props {
  * anchors only), and the eligible posters through the shared PosterGrid.
  */
 export function TaxonomyDetail({
-  eyebrow,
   heading,
   meta,
   description,
@@ -40,7 +38,7 @@ export function TaxonomyDetail({
   return (
     <article className="page-shell w-full max-w-6xl flex-grow py-10">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+        <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
           <li>
             <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
               Home
@@ -63,10 +61,7 @@ export function TaxonomyDetail({
         </ol>
       </nav>
 
-      <p className="mt-6 font-mono text-[10px] uppercase tracking-widest text-white/45 sm:text-xs">
-        {eyebrow}
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
+      <h1 className="mt-6 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
         {heading}
       </h1>
 

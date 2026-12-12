@@ -11,7 +11,7 @@ import { TaxonomyDirectory } from "./-components/taxonomy-directory";
 
 const TITLE = "Movie Genres — CinePrint Gallery";
 const DESCRIPTION =
-  "Browse the archive by cinematic genre — from horror to romance, explore how independent artists reinterpret every kind of film.";
+  "Posters grouped by genre.";
 
 export const Route = createFileRoute("/genres")({
   loader: async () => {
@@ -50,7 +50,6 @@ function GenresPage() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-start justify-center">
         <TaxonomyDirectory
-          eyebrow="Browse the archive"
           heading="Movie Genres"
           lede={DESCRIPTION}
           searchLabel="Search genres"

@@ -31,7 +31,7 @@ export function FilmArticle({ title, year, isShow, genres, description, posters 
     <article className="w-full">
       <div className="page-shell w-full pt-10">
         <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+          <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
             <li>
               <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
                 Home
@@ -73,23 +73,20 @@ export function FilmArticle({ title, year, isShow, genres, description, posters 
             <Link
               to="/"
               preload="intent"
-              className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-4 font-mono text-[10px] uppercase tracking-widest text-white/65 transition-colors duration-150 ease-[var(--ease-out)] hover:border-white/25 hover:bg-white/10 hover:text-[#FF6B6B] sm:text-xs ${focusRing}`}
+              className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white/80 transition-colors duration-150 ease-[var(--ease-out)] hover:border-white/25 hover:bg-white/10 hover:text-[#FF6B6B] ${focusRing}`}
             >
               <ArrowLeft size={12} />
-              <span>Back to Gallery</span>
+              <span>Gallery</span>
             </Link>
           </div>
 
           <div className="mt-7 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div className="min-w-0 max-w-3xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#FF6B6B]">
-                Premade Collection
-              </p>
-              <h1 className="mt-3 break-words font-display text-5xl uppercase leading-none text-[#F5F5F5] sm:text-6xl lg:text-7xl">
-                Alternative Posters for {title}
+              <h1 className="break-words font-display text-5xl uppercase leading-none text-[#F5F5F5] sm:text-6xl lg:text-7xl">
+                {title}
               </h1>
 
-              <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.25em] tabular-nums text-white/55">
+              <p className="mt-4 text-sm tabular-nums text-white/60">
                 {posters.length} poster{posters.length !== 1 ? "s" : ""}
                 {year !== undefined && year > 0 ? ` · ${year}` : ""}
                 {` · ${isShow ? "TV Series" : "Movie"}`}

@@ -8,7 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Film, WifiOff, RotateCw, Home } from "lucide-react";
+import { RotateCw } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -17,35 +17,20 @@ import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { bind } from "cuelume";
 import { AuthProvider } from "@/lib/auth";
+import { PosterLightboxProvider } from "@/lib/poster-lightbox";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#000000] text-[#F5F5F5] px-4">
-      <div className="max-w-md w-full rounded-2xl border border-white/15 bg-white/5 p-8 text-center shadow-2xl backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FF6B6B]/15 text-[#FF6B6B] mb-6 animate-bounce">
-          <Film size={32} strokeWidth={1.5} />
-        </div>
-        <h1
-          className="text-6xl tracking-widest text-[#FF6B6B] font-display"
-        >
-          404 ERROR
-        </h1>
-        <h2
-          className="mt-3 text-xl font-bold text-[#F5F5F5] font-heading"
-        >
-          Scene Cut: Page Not Found!
-        </h2>
-        <p className="mt-4 text-sm text-white/65 leading-relaxed">
-          We searched the projection room but couldn't find the reel you wanted. It might have been
-          deleted, or left on the cutting room floor.
-        </p>
-        <div className="mt-8 flex justify-center">
+      <div className="max-w-md w-full text-center">
+        <h1 className="text-2xl font-semibold text-[#F5F5F5] font-heading">Page not found</h1>
+        <p className="mt-2 text-sm text-white/65">That page doesn’t exist.</p>
+        <div className="mt-6 flex justify-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-full bg-[#FF6B6B] px-6 py-2.5 text-xs font-semibold text-[#121212] transition hover:bg-[#FF8585] shadow-lg shadow-[#FF6B6B]/25"
+            className="inline-flex items-center rounded-full bg-[#FF6B6B] px-6 py-2.5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
           >
-            <Home size={14} />
-            BACK TO LOBBY
+            Home
           </Link>
         </div>
       </div>
@@ -62,41 +47,27 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#000000] text-[#F5F5F5] px-4">
-      <div className="max-w-md w-full rounded-2xl border border-white/15 bg-white/5 p-8 text-center shadow-2xl backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FF6B6B]/15 text-[#FF6B6B] mb-6 animate-pulse">
-          <WifiOff size={32} strokeWidth={1.5} />
-        </div>
-        <h1
-          className="text-5xl tracking-widest text-[#FF6B6B] font-display"
-        >
-          LOST SIGNAL
+      <div className="max-w-md w-full text-center">
+        <h1 className="text-2xl font-semibold text-[#F5F5F5] font-heading">
+          Can’t load the gallery
         </h1>
-        <h2
-          className="mt-3 text-xl font-bold text-[#F5F5F5] font-heading"
-        >
-          Projector Error: Off The Grid
-        </h2>
-        <p className="mt-4 text-sm text-white/65 leading-relaxed">
-          Connection to the Notion database failed or the network went offline. Please check your
-          internet connection, or retry the stream.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <p className="mt-2 text-sm text-white/65">Check your connection and try again.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-[#FF6B6B] px-6 py-2.5 text-xs font-semibold text-[#121212] transition hover:bg-[#FF8585] shadow-lg shadow-[#FF6B6B]/25"
+            className="inline-flex items-center gap-2 rounded-full bg-[#FF6B6B] px-6 py-2.5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
           >
             <RotateCw size={14} />
-            RELOAD STREAM
+            Retry
           </button>
           <a
             href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-xs font-semibold text-[#F5F5F5] transition hover:bg-white/10"
+            className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-sm font-semibold text-[#F5F5F5] transition hover:bg-white/10"
           >
-            <Home size={14} />
-            BACK TO LOBBY
+            Home
           </a>
         </div>
       </div>
@@ -176,8 +147,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <PosterLightboxProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </PosterLightboxProvider>
       </AuthProvider>
       <Toaster />
       <Analytics />

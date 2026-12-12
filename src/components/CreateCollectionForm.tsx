@@ -95,7 +95,7 @@ export function CreateCollectionForm({ onSubmit, submitLabel = "Create collectio
                 }}
               >
                 <Icon size={15} />
-                <span className="text-[10px] font-medium uppercase tracking-wider">
+                <span className="text-sm font-medium">
                   {meta.label}
                 </span>
                 <span className="truncate text-[10px] text-white/45">{meta.hint}</span>

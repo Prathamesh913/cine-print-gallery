@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ArtistsRouteImport } from './routes/artists'
 import { Route as ConstellationRouteImport } from './routes/constellation'
+import { Route as DrawerDemoV2RouteImport } from './routes/drawer-demo-v2'
 import { Route as GenresRouteImport } from './routes/genres'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -46,6 +47,11 @@ const ArtistsRoute = ArtistsRouteImport.update({
 const ConstellationRoute = ConstellationRouteImport.update({
   id: '/constellation',
   path: '/constellation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DrawerDemoV2Route = DrawerDemoV2RouteImport.update({
+  id: '/drawer-demo-v2',
+  path: '/drawer-demo-v2',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GenresRoute = GenresRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/artists': typeof ArtistsRoute
   '/constellation': typeof ConstellationRoute
+  '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/artists': typeof ArtistsRoute
   '/constellation': typeof ConstellationRoute
+  '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/artists': typeof ArtistsRoute
   '/constellation': typeof ConstellationRoute
+  '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/artists'
     | '/constellation'
+    | '/drawer-demo-v2'
     | '/genres'
     | '/login'
     | '/privacy'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/artists'
     | '/constellation'
+    | '/drawer-demo-v2'
     | '/genres'
     | '/login'
     | '/privacy'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/artists'
     | '/constellation'
+    | '/drawer-demo-v2'
     | '/genres'
     | '/login'
     | '/privacy'
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ArtistsRoute: typeof ArtistsRoute
   ConstellationRoute: typeof ConstellationRoute
+  DrawerDemoV2Route: typeof DrawerDemoV2Route
   GenresRoute: typeof GenresRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/constellation'
       fullPath: '/constellation'
       preLoaderRoute: typeof ConstellationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drawer-demo-v2': {
+      id: '/drawer-demo-v2'
+      path: '/drawer-demo-v2'
+      fullPath: '/drawer-demo-v2'
+      preLoaderRoute: typeof DrawerDemoV2RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/genres': {
@@ -400,6 +420,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ArtistsRoute: ArtistsRoute,
   ConstellationRoute: ConstellationRoute,
+  DrawerDemoV2Route: DrawerDemoV2Route,
   GenresRoute: GenresRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,

@@ -187,7 +187,7 @@ export function AddToCollectionModal({ open, onOpenChange, posterId, posterTitle
                         <span className="block break-words text-sm font-medium" title={col.name}>
                           {col.name}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/50">
+                        <span className="mt-0.5 flex items-center gap-1.5 text-sm text-white/55">
                           <VisIcon size={10} />
                           {visibilityMeta[col.visibility].label}
                           <span className="text-white/30">·</span>

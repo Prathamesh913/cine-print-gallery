@@ -12,7 +12,7 @@ interface Props {
 export function ArtistBreadcrumb({ slug, name }: Props) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+      <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
         <li>
           <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
             Home

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { fetchNotionPosters } from "@/lib/notion";
 import { loadPosterRoute, posterHeadMeta } from "@/lib/seo";
 import { filmGroupForPoster } from "@/lib/films";
@@ -41,12 +42,9 @@ function PosterNotFound() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-center justify-center px-6 py-16">
         <div className="text-center">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-white/55 sm:text-xs">
-            Missing reel
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold font-heading">Poster Not Found</h1>
+          <h1 className="text-2xl font-semibold font-heading">Poster not found</h1>
           <p className="mt-2 text-sm text-white/60">
-            This poster doesn’t exist or was removed from the gallery.
+            That poster isn’t in the archive.
           </p>
           <Link
             to="/"
@@ -65,6 +63,11 @@ function PosterNotFound() {
 function PosterDetailPage() {
   const { poster, posters } = Route.useLoaderData();
   const navigate = useNavigate();
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const handleClose = () => {
     navigate({ to: "/" });
@@ -79,11 +82,16 @@ function PosterDetailPage() {
       className="min-h-screen flex flex-col max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden"
       style={{ backgroundColor: "#000000", color: "#F5F5F5" }}
     >
-      <Header showSearch={false} />
-      <main className="flex-grow flex items-start justify-center">
-        <PosterArticle poster={poster} posters={posters} />
-      </main>
-      <Footer />
+      {/* Keep the SSR article in the initial HTML for crawlers and no-JS
+          visitors; once hydrated with the interactive Lightbox, hide it so
+          closing the Lightbox never flashes the article underneath. */}
+      <div className={hydrated ? "sr-only" : "flex flex-col flex-grow"}>
+        <Header showSearch={false} />
+        <main className="flex-grow flex items-start justify-center">
+          <PosterArticle poster={poster} posters={posters} />
+        </main>
+        <Footer />
+      </div>
       <Lightbox
         poster={poster}
         posters={posters}

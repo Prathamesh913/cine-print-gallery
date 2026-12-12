@@ -3,7 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { useEffect, useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Save, MonitorSmartphone, Heart, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { fetchNotionPosters } from "@/lib/notion";
 import type { Poster } from "@/lib/posters";
 import { PosterImage } from "@/components/PosterImage";
@@ -157,44 +157,8 @@ function LoginPage() {
             className="pointer-events-none absolute inset-0 backdrop-blur-[12px] [mask-image:radial-gradient(120%_75%_at_50%_78%,#000_35%,transparent_80%)] md:[mask-image:radial-gradient(95%_75%_at_32%_50%,#000_30%,transparent_78%)]"
           />
           <div className="relative w-full max-w-sm md:max-w-md">
-            <div className="flex items-end justify-between gap-4">
-              <h1 className="font-display text-[clamp(2.75rem,7svh,3.5rem)] leading-[0.85] tracking-[0.02em] text-white md:text-5xl">
-                SIGN <span className="text-[#FF6B6B]">IN</span>
-              </h1>
-              <FrameIcon size={22} />
-            </div>
-            <p className="mt-3 text-[clamp(0.875rem,1.9svh,1.05rem)] text-white/65 md:text-sm">
-              {posters.length > 0
-                ? `${posters.length.toLocaleString()} posters are waiting. Keep the ones you love.`
-                : "Your gallery is waiting. Keep the posters you love."}
-            </p>
-
-            <div className="mt-[clamp(1rem,3svh,1.5rem)] flex flex-wrap gap-x-5 gap-y-2">
-              <div className="flex items-center gap-1.5">
-                <span className="flex size-[clamp(1.5rem,3.4svh,1.9rem)] shrink-0 items-center justify-center rounded-full bg-[#FF6B6B]/10 md:size-6">
-                  <Save size={11} className="text-[#FF6B6B]" />
-                </span>
-                <span className="text-[clamp(0.75rem,1.6svh,0.9rem)] text-white/60 md:text-xs">
-                  Save
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="flex size-[clamp(1.5rem,3.4svh,1.9rem)] shrink-0 items-center justify-center rounded-full bg-[#FF6B6B]/10 md:size-6">
-                  <MonitorSmartphone size={11} className="text-[#FF6B6B]" />
-                </span>
-                <span className="text-[clamp(0.75rem,1.6svh,0.9rem)] text-white/60 md:text-xs">
-                  Sync
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="flex size-[clamp(1.5rem,3.4svh,1.9rem)] shrink-0 items-center justify-center rounded-full bg-[#FF6B6B]/10 md:size-6">
-                  <Heart size={11} className="text-[#FF6B6B]" />
-                </span>
-                <span className="text-[clamp(0.75rem,1.6svh,0.9rem)] text-white/60 md:text-xs">
-                  Curate
-                </span>
-              </div>
-            </div>
+            <h1 className="font-heading text-3xl font-semibold text-white md:text-4xl">Sign in</h1>
+            <p className="mt-3 text-sm text-white/65">Pins sync across devices.</p>
 
             <button
               type="button"
@@ -202,10 +166,10 @@ function LoginPage() {
               disabled={signingIn}
               aria-busy={signingIn}
               aria-describedby={error ? "login-error" : undefined}
-              className="mt-[clamp(1.5rem,4svh,2rem)] inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#FF6B6B] px-[clamp(1.25rem,4vw,1.5rem)] py-[clamp(0.8rem,2.4svh,1.15rem)] text-[clamp(0.875rem,1.9svh,1rem)] font-semibold text-[#121212] shadow-lg shadow-[#FF6B6B]/20 transition-[transform,background-color,box-shadow] duration-200 ease-[var(--ease-out)] hoverable:hover:bg-[#FF8585] hoverable:hover:shadow-[#FF6B6B]/30 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:pointer-events-none disabled:opacity-60 md:px-6 md:py-3 md:text-sm"
+              className="mt-[clamp(1.5rem,4svh,2rem)] inline-flex w-full items-center justify-center gap-3 rounded-full border border-white/15 bg-white/5 px-[clamp(1.25rem,4vw,1.5rem)] py-[clamp(0.8rem,2.4svh,1.15rem)] text-[clamp(0.875rem,1.9svh,1rem)] font-medium text-[#F5F5F5] backdrop-blur-sm transition-[transform,background-color,border-color] duration-200 ease-[var(--ease-out)] hoverable:hover:border-white/25 hoverable:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:pointer-events-none disabled:opacity-60 md:px-6 md:py-3 md:text-sm"
             >
               {signingIn ? (
-                <Loader2 size={20} className="animate-spin text-[#121212]" aria-hidden />
+                <Loader2 size={20} className="animate-spin text-[#F5F5F5]" aria-hidden />
               ) : (
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
                   <path
@@ -333,19 +297,3 @@ function VisualPosterCard({ poster }: { poster: Poster }) {
   );
 }
 
-function FrameIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#FF6B6B"
-      strokeWidth="2"
-      strokeLinecap="square"
-    >
-      <path d="M3 3 H9 M3 3 V9" />
-      <path d="M21 21 H15 M21 21 V15" />
-    </svg>
-  );
-}

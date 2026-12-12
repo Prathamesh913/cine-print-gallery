@@ -68,15 +68,7 @@ function SavedPage() {
       <main className="page-shell py-10">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-white/55 sm:text-xs">
-              {tab === "pins" ? "Your Pins" : "Your Collections"}
-            </div>
-            <h1 className="mt-1 text-2xl font-semibold font-heading">Saved</h1>
-            <p className="mt-1 truncate text-sm text-white/60">
-              {tab === "pins"
-                ? "Quick pins stay frictionless."
-                : "Collections help you organize and share."}
-            </p>
+            <h1 className="text-2xl font-semibold font-heading">Saved</h1>
           </div>
 
           <TabToggle<Tab>

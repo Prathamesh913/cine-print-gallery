@@ -11,7 +11,7 @@ import { ArtistsDirectory } from "./-components/artists-directory";
 
 const TITLE = "Poster Artists — CinePrint Gallery";
 const DESCRIPTION =
-  "Discover the independent artists behind CinePrint's alternative movie posters — explore every artist's posters in one place.";
+  "Every artist in the archive.";
 
 export const Route = createFileRoute("/artists")({
   loader: async () => {

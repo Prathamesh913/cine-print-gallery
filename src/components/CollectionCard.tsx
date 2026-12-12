@@ -118,7 +118,7 @@ export function CollectionCard({
         </h3>
         <div className="mt-2 flex flex-col gap-1.5">
           <div className="flex w-full items-center justify-between">
-            <span className="font-mono text-xs tabular-nums text-white/50">
+            <span className="text-sm tabular-nums text-white/55">
               {count} poster{count === 1 ? "" : "s"}
             </span>
             <span
@@ -128,9 +128,6 @@ export function CollectionCard({
               {collection.visibility}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60 transition-colors group-hover:text-white">
-            Explore <span aria-hidden>→</span>
-          </span>
         </div>
       </div>
     </Link>

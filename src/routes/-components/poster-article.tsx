@@ -41,7 +41,7 @@ export function PosterArticle({ poster, posters }: Props) {
   return (
     <article className="page-shell w-full max-w-6xl flex-grow py-10">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-white/45">
+        <ol className="flex flex-wrap items-center gap-2 text-sm text-white/55">
           <li>
             <Link to="/" preload="intent" className="transition-colors hover:text-white/80">
               Home
@@ -87,10 +87,7 @@ export function PosterArticle({ poster, posters }: Props) {
         </div>
 
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/45 sm:text-xs">
-            Alternative {kind} Poster
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
+          <h1 className="text-3xl font-semibold leading-tight text-[#F5F5F5] font-heading sm:text-4xl">
             {poster.title} — Alternative {kind} Poster
           </h1>
 
@@ -124,10 +121,10 @@ export function PosterArticle({ poster, posters }: Props) {
             ))}
           </p>
 
-          <dl className="mt-6 rounded-xl border border-white/5 bg-white/[0.05] px-4 py-1 flex flex-col divide-y divide-white/5">
+          <dl className="mt-6 flex flex-col divide-y divide-white/10">
             {artist && artistSlug && (
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <dt className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[6rem_1fr] items-center gap-4 py-3">
+                <dt className="text-sm text-white/55">
                   Artist
                 </dt>
                 <dd className="text-sm text-white/85">
@@ -162,8 +159,8 @@ export function PosterArticle({ poster, posters }: Props) {
             )}
 
             {(isKnownArtistName(poster.source) || poster.sourceUrl) && (
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <dt className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[6rem_1fr] items-center gap-4 py-3">
+                <dt className="text-sm text-white/55">
                   Source
                 </dt>
                 <dd className="text-sm text-white/85">
@@ -184,9 +181,9 @@ export function PosterArticle({ poster, posters }: Props) {
             )}
 
             {(poster.imdbId || poster.tmdbId) && (
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <dt className="text-[10px] font-mono uppercase tracking-wider text-white/45">
-                  View On
+              <div className="grid grid-cols-[6rem_1fr] items-center gap-4 py-3">
+                <dt className="text-sm text-white/55">
+                  View on
                 </dt>
                 <dd className="flex flex-wrap gap-2 text-sm">
                   {poster.imdbId && (
@@ -218,8 +215,8 @@ export function PosterArticle({ poster, posters }: Props) {
             )}
 
             {poster.libraryNames && poster.libraryNames.length > 0 && (
-              <div className="grid grid-cols-[85px_1fr] items-center gap-4 py-3">
-                <dt className="text-[10px] font-mono uppercase tracking-wider text-white/45">
+              <div className="grid grid-cols-[6rem_1fr] items-center gap-4 py-3">
+                <dt className="text-sm text-white/55">
                   Libraries
                 </dt>
                 <dd className="flex flex-wrap gap-1.5">

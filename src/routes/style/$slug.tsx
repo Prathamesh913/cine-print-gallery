@@ -16,7 +16,7 @@ function styleCopy(
   return {
     heading,
     title: `${heading} — CinePrint Gallery`,
-    description: `Browse ${count} alternative movie posters in the ${name} style from the CinePrint archive — every piece is an independent artist's take on cinema.`,
+    description: `${count} ${name} posters.`,
   };
 }
 
@@ -67,12 +67,9 @@ function StyleNotFound() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-center justify-center px-6 py-16">
         <div className="text-center">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-white/55 sm:text-xs">
-            Missing reel
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold font-heading">Style Not Found</h1>
+          <h1 className="text-2xl font-semibold font-heading">Style not found</h1>
           <p className="mt-2 text-sm text-white/60">
-            This visual style collection doesn’t exist or doesn’t have enough posters yet.
+            That style isn’t in the archive.
           </p>
           <Link
             to="/styles"
@@ -109,7 +106,6 @@ function StyleDetailPage() {
       <Header showSearch={false} />
       <main className="flex-grow flex items-start justify-center">
         <TaxonomyDetail
-          eyebrow="Visual style"
           heading={copy.heading}
           meta={[
             { label: "Posters", value: `${group.posterIds.length} posters` },
