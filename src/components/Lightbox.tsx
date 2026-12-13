@@ -165,6 +165,20 @@ function MobileViewportLock({
     }
     root.classList.add("lightbox-open");
     if (window.scrollY !== 0) window.scrollTo(0, 0);
+    // The rounded drawer is not fixed: its viewport is absolutely positioned at
+    // the document origin (the layer collapses to `display: contents`). Any
+    // document scroll therefore drags the whole sheet up, out from under the
+    // Safari toolbar. `overflow: hidden` does not stop programmatic or
+    // focus-driven scrolling, so pin the document while the shell is locked.
+    // The class check keeps the pin out of the way once the lightbox closes and
+    // the archive scroll position is restored.
+    const pinDocument = () => {
+      if (window.scrollY !== 0 && root.classList.contains("lightbox-open")) {
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener("scroll", pinDocument, { passive: true });
+    return () => window.removeEventListener("scroll", pinDocument);
   }, [unlocked, resetKey, savedScrollRef]);
 
   return null;
@@ -193,34 +207,33 @@ function stabilizeDrawerEnvironment(
   if (
     !canRenderUnderToolbar(next) &&
     cached &&
+    next.hasCornerData &&
     !next.landscape &&
     cached.screenWidth === next.screenWidth &&
     cached.screenHeight === next.screenHeight
   ) {
     next = {
-      ...cached,
+      ...next,
+      mode: cached.mode,
+      topInset: cached.topInset,
+      toolbarSideInset: cached.toolbarSideInset ?? next.toolbarSideInset,
+      compactExpandedBottom: cached.compactExpandedBottom ?? next.compactExpandedBottom,
       visibleBottom: next.visibleBottom ?? cached.visibleBottom,
-      largeViewportHeight: next.largeViewportHeight ?? cached.largeViewportHeight,
     };
   }
-  if (
-    canRenderUnderToolbar(next) &&
-    (next.mode === "compact" || next.mode === "bottom" || next.mode === "top")
-  ) {
+  if (canRenderUnderToolbar(next)) {
     lastAlignedEnv.current = next;
   }
   return next;
 }
 
-function useDrawerEnvironment(shareOpen: boolean): {
+function useDrawerEnvironment(): {
   env: IPhoneEnvironment | null;
   resyncDrawerGeometry: () => void;
 } {
   const lastAlignedEnv = useRef<IPhoneEnvironment | null>(null);
   const [env, setEnv] = useState<IPhoneEnvironment | null>(null);
   const resyncRef = useRef<(() => void) | null>(null);
-  const shareOpenRef = useRef(shareOpen);
-  shareOpenRef.current = shareOpen;
 
   useLayoutEffect(() => {
     let sampleTimer: number | undefined;
@@ -231,11 +244,6 @@ function useDrawerEnvironment(shareOpen: boolean): {
     // After every change, keep sampling until the geometry holds steady, so
     // only settled values ever reach the drawer.
     const publish = (raw: IPhoneEnvironment) => {
-      const cached = lastAlignedEnv.current;
-      if (shareOpenRef.current && cached) {
-        setEnv({ ...cached });
-        return;
-      }
       setEnv(stabilizeDrawerEnvironment(raw, lastAlignedEnv));
     };
 
@@ -244,11 +252,10 @@ function useDrawerEnvironment(shareOpen: boolean): {
       let previous: string | null = null;
       let samples = 0;
       sampleTimer = window.setInterval(() => {
-        const raw = detectEnvironment();
-        const next = stabilizeDrawerEnvironment(raw, lastAlignedEnv);
+        const next = stabilizeDrawerEnvironment(detectEnvironment(), lastAlignedEnv);
         const signature = drawerEnvSignature(next);
         samples += 1;
-        publish(raw);
+        publish(next);
         if (samples >= 16 || (samples >= 4 && signature === previous)) {
           window.clearInterval(sampleTimer);
           return;
@@ -444,27 +451,7 @@ export function Lightbox({
   const [sheetPresent, setSheetPresent] = useState(false);
   const peekTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
-  const { env: drawerEnv, resyncDrawerGeometry } = useDrawerEnvironment(shareOpen);
-  const prevShareOpenRef = useRef(false);
-  useLayoutEffect(() => {
-    if (prevShareOpenRef.current && !shareOpen) {
-      resyncDrawerGeometry();
-      for (const delayMs of [0, 120, 300, 550, 900, 1200, 1600]) {
-        window.setTimeout(() => resyncDrawerGeometry(), delayMs);
-      }
-    }
-    prevShareOpenRef.current = shareOpen;
-  }, [shareOpen, resyncDrawerGeometry]);
-  useEffect(() => {
-    if (!shareOpen) return;
-    const onReturn = () => resyncDrawerGeometry();
-    window.addEventListener("pageshow", onReturn);
-    document.addEventListener("visibilitychange", onReturn);
-    return () => {
-      window.removeEventListener("pageshow", onReturn);
-      document.removeEventListener("visibilitychange", onReturn);
-    };
-  }, [shareOpen, resyncDrawerGeometry]);
+  const { env: drawerEnv, resyncDrawerGeometry } = useDrawerEnvironment();
   const peekBottomRadius =
     drawerEnv && canRenderUnderToolbar(drawerEnv) && drawerEnv.device.radius !== null
       ? Math.max(0, drawerEnv.device.radius - 8)
@@ -2022,8 +2009,13 @@ export function Lightbox({
           <ShareModal
             poster={poster}
             lockDocumentScroll={false}
-            onClose={() => setShareOpen(false)}
-            onNativeShareComplete={resyncDrawerGeometry}
+            onClose={() => {
+              setShareOpen(false);
+              resyncDrawerGeometry();
+              for (const delayMs of [120, 300, 550, 900]) {
+                window.setTimeout(() => resyncDrawerGeometry(), delayMs);
+              }
+            }}
           />,
           document.body,
         )}

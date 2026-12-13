@@ -42,16 +42,9 @@ interface Props {
   onClose: () => void;
   /** Skip `body { overflow: hidden }` when a parent shell (e.g. lightbox) already locks scroll. */
   lockDocumentScroll?: boolean;
-  /** Fired when the system share sheet dismisses (iOS URL bar / viewport churn). */
-  onNativeShareComplete?: () => void;
 }
 
-export function ShareModal({
-  poster,
-  onClose,
-  lockDocumentScroll = true,
-  onNativeShareComplete,
-}: Props) {
+export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props) {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -105,27 +98,31 @@ export function ShareModal({
       const last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        last.focus();
+        last.focus({ preventScroll: true });
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        first.focus();
+        first.focus({ preventScroll: true });
       }
     };
 
     document.addEventListener("keydown", onKey);
     // Focus the panel so keyboard/screen-reader users start inside the dialog.
-    requestAnimationFrame(() => panelRef.current?.focus());
+    requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
 
     return () => {
       document.removeEventListener("keydown", onKey);
       if (lockDocumentScroll) {
         document.body.style.overflow = previousOverflow;
       }
+      // `preventScroll` is mandatory: inside the lightbox the focus target lives
+      // in the rounded drawer, which is anchored to the document origin. A
+      // focus-triggered scroll (Safari scrolls to reveal the element) moves the
+      // whole sheet out from under the Safari toolbar.
       if (lockDocumentScroll) {
-        previousFocus?.focus();
+        previousFocus?.focus({ preventScroll: true });
       } else {
         // Let Safari's toolbar finish expanding before refocusing inside the sheet.
-        window.setTimeout(() => previousFocus?.focus(), 320);
+        window.setTimeout(() => previousFocus?.focus({ preventScroll: true }), 320);
       }
     };
   }, [lockDocumentScroll]);
@@ -417,7 +414,6 @@ export function ShareModal({
       }
     } finally {
       setSharing(false);
-      onNativeShareComplete?.();
     }
   };
 
@@ -437,16 +433,12 @@ export function ShareModal({
   };
 
   const handleNativeShareLink = async () => {
-    try {
-      const ok = await nativeShare({
-        title: poster ? `${poster.title} — CinePrint` : "CinePrint",
-        text: shareText,
-        url: shareUrl,
-      });
-      if (!ok) handleCopyShareLink();
-    } finally {
-      onNativeShareComplete?.();
-    }
+    const ok = await nativeShare({
+      title: poster ? `${poster.title} — CinePrint` : "CinePrint",
+      text: shareText,
+      url: shareUrl,
+    });
+    if (!ok) handleCopyShareLink();
   };
 
   return (
