@@ -347,7 +347,7 @@ function Home() {
               {query && (
                 <button
                   onClick={() => setQuery("")}
-                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-5 py-2 text-sm font-medium text-[#F5F5F5] transition-all duration-150 hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-5 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 hoverable:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
                 >
                   Clear Search
                 </button>
@@ -360,7 +360,7 @@ function Home() {
                     setDecade("All");
                     setArtist("All");
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 py-2 text-sm font-medium text-[#121212] transition-all duration-150 hover:bg-[#FF8585] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 py-2 text-sm font-medium text-[#121212] transition-[transform,background-color] duration-150 hoverable:hover:bg-[#FF8585] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
                 >
                   Reset Filters
                 </button>

@@ -26,6 +26,7 @@ import {
   canRenderUnderToolbar,
 } from "rounded-drawer";
 import { Link } from "@tanstack/react-router";
+import { createPortal } from "react-dom";
 import { ShareModal } from "./ShareModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
 import { PosterImage } from "./PosterImage";
@@ -197,6 +198,29 @@ function useDrawerEnvironment(): IPhoneEnvironment | null {
     };
   }, []);
   return env;
+}
+
+function socialLinkLabel(url: string, artistName: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "x.com" || host === "twitter.com") {
+      return artistName ? `${artistName} on X` : "X";
+    }
+    return host;
+  } catch {
+    return "Portfolio";
+  }
+}
+
+function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
+      <span className="text-xs font-medium uppercase leading-tight tracking-wider text-white/55">
+        {label}
+      </span>
+      <div className="min-w-0 break-words text-sm text-[#F5F5F5]">{children}</div>
+    </div>
+  );
 }
 
 // --ease-drawer gives a responsive physical launch & smooth settle for shared-element jumps;
@@ -503,6 +527,12 @@ export function Lightbox({
         ? [poster.artistUrl]
         : []
     : [];
+
+  const primaryArtistName = poster
+    ? ((poster.artists?.find((art) => isKnownArtistName(art.name))?.name ??
+        (isKnownArtistName(poster.artist) ? poster.artist : "")) as string)
+    : "";
+  const posterGenres = poster ? poster.genre.join(" / ") : "";
 
   const imagePurpose = zoom ? "original" : "detail";
   const imageUrl = poster ? getPosterImageUrl(poster, imagePurpose) : null;
@@ -1255,10 +1285,13 @@ export function Lightbox({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div
-          className="absolute inset-0 scale-110 blur-[56px] md:blur-[88px] transform-gpu will-change-transform transition-[background] duration-300"
-          style={{ background: ambientBackground }}
-        />
+        <div className="absolute inset-0 scale-110 blur-[56px] md:blur-[88px] transform-gpu will-change-transform">
+          <div
+            key={poster.id}
+            className="absolute inset-0 animate-in fade-in duration-300 ease-[var(--ease-out)]"
+            style={{ background: ambientBackground }}
+          />
+        </div>
         <div className="absolute inset-0 scale-125 opacity-45 blur-[48px] md:blur-[72px] saturate-150 transform-gpu">
           <PosterImage
             key={`${poster.id}-ambient`}
@@ -1418,48 +1451,20 @@ export function Lightbox({
           <div className="rounded-2xl border border-white/12 bg-[#0D0D0F]/84 backdrop-blur-2xl shadow-[0_12px_28px_rgba(0,0,0,0.26)] p-6 flex flex-col gap-4">
             <div>
               <h2 className="text-3xl font-semibold leading-tight text-[#F5F5F5] lg:text-4xl font-heading">
-                {poster.title}
+                {poster.title}{" "}
+                <span className="align-middle text-xl font-medium tabular-nums text-white/40 lg:text-2xl">
+                  {poster.year}
+                </span>
               </h2>
-              <div className="mt-2 flex flex-col gap-1 text-sm text-white/80">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-semibold text-[#F5F5F5] tabular-nums">{poster.year}</span>
-                  {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
-                    poster.collectionName ||
-                    poster.mediaType) && (
-                    <>
-                      <span className="text-white/35">•</span>
-                      {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
-                        <span className="rounded bg-[#FF6B6B]/18 border border-[#FF6B6B]/30 px-2 py-0.5 text-xs text-[#FF8585] font-semibold">
-                          Season {poster.seasonNumber}
-                        </span>
-                      ) : poster.collectionName ? (
-                        <span className="rounded bg-white/12 px-2 py-0.5 text-xs text-[#F5F5F5]">
-                          {poster.collectionName}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-white/75 capitalize font-medium">
-                          {poster.mediaType}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center text-xs text-white/65">
-                  <span>{poster.style}</span>
-                  {poster.genre.map((g) => (
-                    <span key={g}>
-                      <span className="mx-1.5 text-white/35">/</span>
-                      {g}
-                    </span>
-                  ))}
-                </div>
-              </div>
             </div>
 
             {/* Structured Details */}
-            <div className="flex flex-col divide-y divide-white/10 border-t border-white/10">
+            <div className="flex flex-col">
+              {/* Genres */}
+              {posterGenres && <MetaRow label="Genre">{posterGenres}</MetaRow>}
+
               {/* Artist Row */}
-              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+              <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                 <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Artist
                 </span>
@@ -1503,30 +1508,23 @@ export function Lightbox({
 
               {/* Artist Social Row */}
               {artistSocials.length > 0 && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
-                    Links
+                    Artist Profile
                   </span>
                   <div className="text-sm text-[#F5F5F5] flex flex-wrap gap-x-3 gap-y-1">
                     {artistSocials.map((url, idx) => {
-                      const displayLabel = (() => {
-                        try {
-                          const u = new URL(url);
-                          return u.hostname.replace("www.", "");
-                        } catch {
-                          return "Portfolio";
-                        }
-                      })();
+                      const displayLabel = socialLinkLabel(url, primaryArtistName);
                       return (
                         <a
                           key={idx}
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                          className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                         >
                           <span>{displayLabel}</span>
-                          <ExternalLink size={11} className="opacity-65" />
+                          <ExternalLink size={11} className="inline-block align-[-1px] opacity-65" />
                         </a>
                       );
                     })}
@@ -1535,7 +1533,7 @@ export function Lightbox({
               )}
 
               {/* Source Row */}
-              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+              <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                 <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Source
                 </span>
@@ -1545,10 +1543,10 @@ export function Lightbox({
                       href={poster.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                      className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                     >
                       <span>{poster.source}</span>
-                      <ExternalLink size={11} className="opacity-65" />
+                      <ExternalLink size={11} className="inline-block align-[-1px] opacity-65" />
                     </a>
                   ) : (
                     <span className="text-[#F5F5F5]">{poster.source}</span>
@@ -1558,7 +1556,7 @@ export function Lightbox({
 
               {/* Databases Row */}
               {(poster.imdbId || poster.tmdbId) && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     View on
                   </span>
@@ -1568,7 +1566,7 @@ export function Lightbox({
                         href={`https://www.imdb.com/title/${poster.imdbId}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2 py-0.5 text-[10px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <ImdbIcon className="w-3 h-3 text-[#F5C518]" />
                         <span>IMDb</span>
@@ -1584,7 +1582,7 @@ export function Lightbox({
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2 py-0.5 text-[10px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <TmdbIcon className="w-3 h-3" />
                         <span>TMDb</span>
@@ -1597,7 +1595,7 @@ export function Lightbox({
 
               {/* Libraries Row */}
               {poster.libraryNames && poster.libraryNames.length > 0 && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 pt-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     Libraries
                   </span>
@@ -1705,7 +1703,10 @@ export function Lightbox({
               >
                 <div className="min-w-0">
                   <RoundedDrawerTitle className="text-2xl font-semibold leading-tight text-[#F5F5F5] font-heading">
-                    {poster.title}
+                    {poster.title}{" "}
+                    <span className="align-middle text-base font-medium tabular-nums text-white/40">
+                      {poster.year}
+                    </span>
                   </RoundedDrawerTitle>
                   <RoundedDrawerDescription className="sr-only">
                     {poster.title} ({poster.year}) details
@@ -1722,47 +1723,12 @@ export function Lightbox({
 
               <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+4rem)]">
                   <div className="flex flex-col gap-4">
-            <div>
-              <div className="flex flex-col gap-1 text-sm text-white/80">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-semibold text-[#F5F5F5] tabular-nums">{poster.year}</span>
-                {((poster.seasonNumber !== undefined && poster.seasonNumber !== null) ||
-                  poster.collectionName ||
-                  poster.mediaType) && (
-                  <>
-                    <span className="text-white/35">•</span>
-                    {poster.seasonNumber !== undefined && poster.seasonNumber !== null ? (
-                      <span className="rounded bg-[#FF6B6B]/18 border border-[#FF6B6B]/30 px-2 py-0.5 text-xs text-[#FF8585] font-semibold">
-                        Season {poster.seasonNumber}
-                      </span>
-                    ) : poster.collectionName ? (
-                      <span className="rounded bg-white/12 px-2 py-0.5 text-xs text-[#F5F5F5]">
-                        {poster.collectionName}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-white/75 capitalize font-medium">
-                        {poster.mediaType}
-                      </span>
-                    )}
-                  </>
-                )}
-                </div>
-                <div className="flex flex-wrap items-center text-xs text-white/65">
-                  <span>{poster.style}</span>
-                  {poster.genre.map((g) => (
-                    <span key={g}>
-                      <span className="mx-1.5 text-white/35">/</span>
-                      {g}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
             {/* Structured Details Card */}
             <div className="flex flex-col">
+              {/* Genres */}
+              {posterGenres && <MetaRow label="Genre">{posterGenres}</MetaRow>}
               {/* Artist Row */}
-              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+              <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                 <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Artist
                 </span>
@@ -1806,30 +1772,23 @@ export function Lightbox({
 
               {/* Artist Social Row */}
               {artistSocials.length > 0 && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
-                    Links
+                    Artist Profile
                   </span>
                   <div className="text-sm text-[#F5F5F5] flex flex-wrap gap-x-3 gap-y-1">
                     {artistSocials.map((url, idx) => {
-                      const displayLabel = (() => {
-                        try {
-                          const u = new URL(url);
-                          return u.hostname.replace("www.", "");
-                        } catch {
-                          return "Portfolio";
-                        }
-                      })();
+                      const displayLabel = socialLinkLabel(url, primaryArtistName);
                       return (
                         <a
                           key={idx}
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                          className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                         >
                           <span>{displayLabel}</span>
-                          <ExternalLink size={11} className="opacity-65" />
+                          <ExternalLink size={11} className="inline-block align-[-1px] opacity-65" />
                         </a>
                       );
                     })}
@@ -1838,7 +1797,7 @@ export function Lightbox({
               )}
 
               {/* Source Row */}
-              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+              <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                 <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                   Source
                 </span>
@@ -1848,10 +1807,10 @@ export function Lightbox({
                       href={poster.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
+                      className="font-medium text-[#F5F5F5] underline decoration-white/30 underline-offset-4 hoverable:hover:text-[#FF6B6B] transition-colors duration-150"
                     >
                       <span>{poster.source}</span>
-                      <ExternalLink size={11} className="opacity-65" />
+                      <ExternalLink size={11} className="inline-block align-[-1px] opacity-65" />
                     </a>
                   ) : (
                     <span className="text-[#F5F5F5]">{poster.source}</span>
@@ -1861,7 +1820,7 @@ export function Lightbox({
 
               {/* Databases Row */}
               {(poster.imdbId || poster.tmdbId) && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     View on
                   </span>
@@ -1871,7 +1830,7 @@ export function Lightbox({
                         href={`https://www.imdb.com/title/${poster.imdbId}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1 rounded bg-[#F5C518]/14 border border-[#F5C518]/30 px-2 py-0.5 text-[10px] font-semibold text-[#F5C518] hoverable:hover:bg-[#F5C518]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <ImdbIcon className="w-3 h-3 text-[#F5C518]" />
                         <span>IMDb</span>
@@ -1887,7 +1846,7 @@ export function Lightbox({
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
+                        className="inline-flex items-center gap-1 rounded bg-[#01B4E4]/14 border border-[#01B4E4]/30 px-2 py-0.5 text-[10px] font-semibold text-[#4DD2FF] hoverable:hover:bg-[#01B4E4]/24 active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <TmdbIcon className="w-3 h-3 text-[#01B4E4]" />
                         <span>TMDb</span>
@@ -1900,7 +1859,7 @@ export function Lightbox({
 
               {/* Libraries Row */}
               {poster.libraryNames && poster.libraryNames.length > 0 && (
-                <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 py-3">
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-3">
                   <span className="text-xs font-medium uppercase tracking-wider text-white/55">
                     Libraries
                   </span>
@@ -1950,8 +1909,14 @@ export function Lightbox({
         </RoundedDrawerProvider>
       </div>
 
-      {/* ShareModal with exit animation */}
-      {shareOpen && <ShareModal poster={poster} onClose={() => setShareOpen(false)} />}
+      {/* ShareModal with exit animation. Portaled to body: the rounded drawer
+          sits at z-50 outside the lightbox's stacking context (z-40), so the
+          modal must not be nested inside it to paint above the sheet. */}
+      {shareOpen &&
+        createPortal(
+          <ShareModal poster={poster} onClose={() => setShareOpen(false)} />,
+          document.body,
+        )}
       {poster && (
         <AddToCollectionModal
           open={collectionOpen}

@@ -474,7 +474,7 @@ export function ShareModal({ poster, onClose }: Props) {
               {copiedLink ? "Copied!" : "Copy link"}
             </button>
           </div>
-          <div className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+          <div className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5 [mask-image:linear-gradient(to_right,black_0,black_calc(100%_-_28px),transparent)]">
             {canNativeShare() && (
               <button
                 onClick={handleNativeShareLink}
@@ -668,7 +668,7 @@ export function ShareModal({ poster, onClose }: Props) {
           <button
             onClick={handleCopy}
             disabled={loading || !blob}
-            className={`inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50 ${
+            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[13px] font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-sm ${
               copied ? "scale-110" : "scale-100"
             }`}
           >
@@ -678,7 +678,7 @@ export function ShareModal({ poster, onClose }: Props) {
           <button
             onClick={handleDownload}
             disabled={loading || !imageUrl}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[13px] font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-sm"
           >
             <Download size={16} />
             Download
@@ -686,7 +686,7 @@ export function ShareModal({ poster, onClose }: Props) {
           <button
             onClick={handlePrint}
             disabled={loading || !imageUrl}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[13px] font-medium text-[#F5F5F5] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/10 active:scale-95 disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-sm"
           >
             <Printer size={16} />
             Print Ticket
@@ -694,7 +694,7 @@ export function ShareModal({ poster, onClose }: Props) {
           <button
             onClick={handleShare}
             disabled={loading || !blob || sharing}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6B6B] px-5 py-2 text-sm font-medium text-[#121212] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-[#FF8585] active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#FF6B6B] px-3 py-2 text-[13px] font-medium text-[#121212] transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hoverable:hover:bg-[#FF8585] active:scale-95 disabled:opacity-50 sm:gap-2 sm:px-5 sm:text-sm"
           >
             {sharing ? (
               <>
