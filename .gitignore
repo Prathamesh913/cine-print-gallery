@@ -80,3 +80,6 @@ artifacts/
 # Local debug captures (Revyl device sessions, generated screenshots)
 .revyl/
 screenshots/*.png
+
+# Local screen recordings
+video/

@@ -40,9 +40,11 @@ import { play } from "cuelume";
 interface Props {
   poster: Poster | null;
   onClose: () => void;
+  /** Skip `body { overflow: hidden }` when a parent shell (e.g. lightbox) already locks scroll. */
+  lockDocumentScroll?: boolean;
 }
 
-export function ShareModal({ poster, onClose }: Props) {
+export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props) {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -73,7 +75,9 @@ export function ShareModal({ poster, onClose }: Props) {
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (lockDocumentScroll) {
+      document.body.style.overflow = "hidden";
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -107,11 +111,12 @@ export function ShareModal({ poster, onClose }: Props) {
 
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
+      if (lockDocumentScroll) {
+        document.body.style.overflow = previousOverflow;
+      }
       previousFocus?.focus();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lockDocumentScroll]);
 
   const [tiltStyle, setTiltStyle] = useState<React.CSSProperties>({
     transform: "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",

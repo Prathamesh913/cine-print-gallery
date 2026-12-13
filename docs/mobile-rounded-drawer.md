@@ -1,0 +1,114 @@
+# Mobile rounded drawer (lightbox bottom sheet)
+
+The mobile details sheet is built on `rounded-drawer` + `iphone-geometry`. It is
+the only piece of the UI whose layout depends on Safari's browser chrome, so it
+is also the easiest to break by "just" changing a wrapper, a z-index or a body
+style. This document is the guardrail: read it before touching anything around
+the sheet.
+
+## Where it lives
+
+- `src/components/Lightbox.tsx` - `RoundedDrawerProvider` and parts, the
+  environment hook (`useDrawerEnvironment`), `MobileViewportLock`, the peek
+  trigger, and the footer action buttons.
+- `src/styles.css` - drawer theme variables, the `html.lightbox-open` body
+  shell, the footer inset rule and the sheet size override.
+- `node_modules/rounded-drawer` and `node_modules/iphone-geometry` - detection,
+  geometry and motion.
+
+## How the geometry chain works
+
+1. `useDrawerEnvironment` samples `detectEnvironment()`. Safari **animates its
+   toolbar** whenever the viewport changes (scroll-to-top on mount, modal scroll
+   locks, rotation), and a sample taken mid-animation is not valid. The hook
+   publishes stabilized samples on every viewport event (including inset
+   caching during toolbar-mode flicker), and keeps sampling until two consecutive
+   reads agree after **every** viewport change, not only at mount. It uses
+   `useLayoutEffect` so the first publish happens before paint.
+2. `RoundedDrawerProvider` mounts only after the hook has an environment, and
+   always receives it through the `environment` prop. **Never** omit the prop
+   (the provider’s internal `subscribeEnvironment` does not apply inset caching).
+3. `canRenderUnderToolbar(env)` decides whether screen alignment is possible:
+   iPhone + Safari + iOS 26+ + a known screen-corner profile + a finite
+   `topInset`.
+   - `topInset` only exists when Safari's toolbar mode is recognised
+     (`compact`, `bottom` or `top`). An unrecognised mode means no alignment.
+4. When aligned, the provider writes on `<html>`: `drawer-under-toolbar`,
+   `data-safari-toolbar-mode`, and the `--rd-*` variables:
+   - `--rd-screen-bottom` = `screenHeight - topInset` (the physical bottom of
+     the screen in the document's coordinate space)
+   - `--rd-visible-bottom` = the top of the Safari toolbar
+   - `--rd-half-screen`, `--rd-toolbar-side-inset`, `--rd-compact-expanded-bottom`
+5. `RoundedDrawer` computes `screenAligned = springMotion && underToolbar`. When
+   true, the layer gets `rd-screen-aligned` (which collapses it with
+   `display: contents`) and the sheet's SVG path is drawn with the screen's
+   corner profile.
+6. The footer is aligned with the visible toolbar in CSS
+   (`.rd-screen-aligned .lightbox-drawer-footer`).
+
+## Invariants - do not break these
+
+- **One provider per document.** Never mount a second `RoundedDrawerProvider`.
+- **Never put the drawer below another overlay.** The drawer layer is `z-50`
+  (`--n: 50`). Anything opened *from* the sheet (share modal, collection modal)
+  must portal to `document.body` with a higher z-index. A modal nested inside
+  the lightbox root (`z-40`) can never paint above the drawer, no matter its own
+  z-index.
+- **Do not wrap the provider in an ancestor with `transform`, `filter`,
+  `perspective`, `will-change` or `contain`.** Those create containing blocks
+  for fixed descendants and move the sheet relative to the screen.
+- **Do not clip the portal.** No `overflow: hidden` on wrapper elements between
+  `<body>` and the drawer. (`body` itself is safe: its overflow propagates to
+  the viewport.)
+- **Do not set `position: fixed` on `html`/`body`,** and do not remove the
+  `html.lightbox-open body` shell (`position: relative`, `height: 100dvh`,
+  `overflow: hidden`). It is what makes iOS Safari composite the sheet beneath
+  the translucent toolbar instead of painting a solid band.
+- **Never replace `--rd-screen-bottom` / `--rd-visible-bottom` with `100dvh`.**
+  `100dvh` ends at the toolbar; the whole point is to go past it.
+- **Keep `viewport-fit=cover` in the viewport meta tag.** Without it the
+  corner/safe-area data is wrong.
+- **Do not animate the sheet with `height`/`width`.** The drawer moves with
+  `transform` (`--drawer-motion-y`, springs).
+- **Keep the footer inset rule.** On narrow iPhones `--rd-toolbar-side-inset`
+  can equal `--rd-inset`; the `max(16px, ...)` keeps the 2-column action grid
+  inside the sheet.
+
+## How it has broken before
+
+| Symptom | Root cause |
+| --- | --- |
+| Sheet ends above the Safari toolbar (square/standard bottom corners, black band below) | The environment sample was taken mid toolbar transition (`mode` unknown -> `topInset` null -> `canRenderUnderToolbar` false). Once the body locks, no further event fires to correct it. Fixed by settling on every viewport change. |
+| Same symptom right after closing the share modal | Safari can stop recognising its toolbar mode while the URL bar expands, which nulls `topInset` even though the document origin has not moved. The hook keeps the last known compact/bottom inset for the same screen and orientation until the mode is recognised again, republishes on every viewport event, and bumps a geometry epoch when Share closes so sampling restarts. Do not set `document.body.style.overflow` from Share when `html.lightbox-open` already locks scroll (`lockDocumentScroll={false}`). |
+| Rounded drawer correct on the second poster open, wrong on the first | While `drawerEnv` was still `null` during the settle window, `environment={undefined}` made the provider use its raw `subscribeEnvironment` path (no inset caching) and its layout effect could run before the hook’s first publish. Fixed by mounting the provider only after the hook publishes and always passing `environment`. |
+| Share modal opens *behind* the sheet | `ShareModal` was nested in the lightbox root's stacking context (`z-40`) while the drawer layer is `z-50` outside it. Fixed by portaling the modal to `body` (`z-100`). |
+| Sheet title not aligned with the key/value rows | The sheet body had `px-1` while the header/footer sat at the content edge. One left edge only. |
+| Toolbar band painted a solid colour | Body shell / toolbar sampling; see `html.lightbox-open` rules. |
+| Layout looks right in DevTools but wrong on the phone | Rect/`--rd-*` values can be correct while the *layer* is not screen-aligned. Always check `rd-screen-aligned` and the rendered corner shape, not just numbers. |
+
+## How to change it safely
+
+1. Make the change.
+2. Test on a **real iPhone in Safari**. Chromium reports `mode: not-applicable`
+   and can never validate screen alignment.
+3. Check all of these flows: peek bar, open sheet, share open + close, rotate,
+   scroll the page behind, reopen.
+4. Inspect the values below. Expected when aligned:
+   - `<html>` has `drawer-under-toolbar` and `data-safari-toolbar-mode="compact|bottom|top"`.
+   - `--rd-screen-bottom` is a pixel value > `--rd-visible-bottom`.
+   - `.rd-drawer-layer` has `rd-screen-aligned`.
+   - The sheet's bottom is `--rd-screen-bottom - 8px` (the `--rd-inset`), i.e.
+     under the toolbar.
+5. If the sheet sits above the toolbar, capture the four values above plus the
+   iPhone model and iOS version before changing code.
+
+## Debugging recipe
+
+- Serve the production output locally (Nitro `vercel` preset + a tiny Node
+  adapter) and expose it to the phone through a tunnel. A dev build changes the
+  timing and can hide sampling races.
+- Read the values from the device: inject a small probe that posts
+  `drawer-under-toolbar`, `data-safari-toolbar-mode`, `--rd-screen-bottom`,
+  `--rd-visible-bottom`, the layer classes and the sheet rect back to the
+  adapter (or render them in a temporary overlay).
+- Compare a required state against it, then remove the probe before merging.

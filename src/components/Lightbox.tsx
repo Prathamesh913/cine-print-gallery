@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import {
   X,
   Heart,
@@ -175,9 +183,35 @@ function drawerEnvSignature(env: IPhoneEnvironment): string {
   ].join(":");
 }
 
-function useDrawerEnvironment(): IPhoneEnvironment | null {
+/** Keep `topInset` through Safari toolbar-mode flicker (URL bar expand, etc.). */
+function stabilizeDrawerEnvironment(
+  raw: IPhoneEnvironment,
+  lastKnownInset: MutableRefObject<IPhoneEnvironment | null>,
+): IPhoneEnvironment {
+  let next = raw;
+  const cached = lastKnownInset.current;
+  if (
+    next.topInset === null &&
+    next.hasCornerData &&
+    !next.landscape &&
+    cached &&
+    (cached.mode === "compact" || cached.mode === "bottom") &&
+    cached.screenWidth === next.screenWidth &&
+    cached.screenHeight === next.screenHeight
+  ) {
+    next = { ...next, topInset: cached.topInset };
+  }
+  if (next.topInset !== null && next.hasCornerData && !next.landscape) {
+    lastKnownInset.current = next;
+  }
+  return next;
+}
+
+function useDrawerEnvironment(resyncEpoch = 0): IPhoneEnvironment | null {
+  const lastKnownInset = useRef<IPhoneEnvironment | null>(null);
   const [env, setEnv] = useState<IPhoneEnvironment | null>(null);
-  useEffect(() => {
+
+  useLayoutEffect(() => {
     let sampleTimer: number | undefined;
     // Safari animates its toolbar whenever the viewport changes: scrolling to
     // the top on mount, the share modal's scroll lock, rotation. A sample taken
@@ -185,29 +219,40 @@ function useDrawerEnvironment(): IPhoneEnvironment | null {
     // canRenderUnderToolbar off and leaves the sheet sitting above the toolbar.
     // After every change, keep sampling until the geometry holds steady, so
     // only settled values ever reach the drawer.
+    const publish = (raw: IPhoneEnvironment) => {
+      setEnv(stabilizeDrawerEnvironment(raw, lastKnownInset));
+    };
+
     const settle = () => {
       window.clearInterval(sampleTimer);
       let previous: string | null = null;
       let samples = 0;
       sampleTimer = window.setInterval(() => {
-        const next = detectEnvironment();
+        const next = stabilizeDrawerEnvironment(detectEnvironment(), lastKnownInset);
         const signature = drawerEnvSignature(next);
         samples += 1;
+        publish(next);
         if (samples >= 16 || (samples >= 4 && signature === previous)) {
           window.clearInterval(sampleTimer);
-          setEnv(next);
           return;
         }
         previous = signature;
       }, 100);
     };
-    const unsubscribe = subscribeEnvironment(settle);
+
+    publish(detectEnvironment());
+    const unsubscribe = subscribeEnvironment((raw) => {
+      publish(raw);
+      settle();
+    });
     settle();
+
     return () => {
       unsubscribe();
       window.clearInterval(sampleTimer);
     };
-  }, []);
+  }, [resyncEpoch]);
+
   return env;
 }
 
@@ -312,6 +357,7 @@ export function Lightbox({
   const [zoom, setZoom] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [drawerGeometryEpoch, setDrawerGeometryEpoch] = useState(0);
   const [imageState, setImageState] = useState<ImageLoadState>(INITIAL_IMAGE_LOAD_STATE);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [posterAspect, setPosterAspect] = useState<number | null>(null);
@@ -372,7 +418,7 @@ export function Lightbox({
   const [sheetPresent, setSheetPresent] = useState(false);
   const peekTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
-  const drawerEnv = useDrawerEnvironment();
+  const drawerEnv = useDrawerEnvironment(drawerGeometryEpoch);
   const peekBottomRadius =
     drawerEnv && canRenderUnderToolbar(drawerEnv) && drawerEnv.device.radius !== null
       ? Math.max(0, drawerEnv.device.radius - 8)
@@ -1658,7 +1704,8 @@ export function Lightbox({
           unlocked={closingScrollTop !== null}
           savedScrollRef={savedMobileScrollRef}
         />
-        <RoundedDrawerProvider environment={drawerEnv ?? undefined}>
+        {drawerEnv && (
+        <RoundedDrawerProvider environment={drawerEnv}>
           <RoundedDrawer
             open={showDetails}
             onOpenChange={(next) => {
@@ -1918,6 +1965,7 @@ export function Lightbox({
             </RoundedDrawerContent>
           </RoundedDrawer>
         </RoundedDrawerProvider>
+        )}
       </div>
 
       {/* ShareModal with exit animation. Portaled to body: the rounded drawer
@@ -1925,7 +1973,14 @@ export function Lightbox({
           modal must not be nested inside it to paint above the sheet. */}
       {shareOpen &&
         createPortal(
-          <ShareModal poster={poster} onClose={() => setShareOpen(false)} />,
+          <ShareModal
+            poster={poster}
+            lockDocumentScroll={false}
+            onClose={() => {
+              setShareOpen(false);
+              setDrawerGeometryEpoch((epoch) => epoch + 1);
+            }}
+          />,
           document.body,
         )}
       {poster && (
