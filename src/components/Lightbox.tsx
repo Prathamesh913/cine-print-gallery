@@ -162,39 +162,50 @@ function MobileViewportLock({
   return null;
 }
 
+/** Geometry fields that must hold still before the drawer can trust a sample. */
+function drawerEnvSignature(env: IPhoneEnvironment): string {
+  return [
+    env.mode,
+    env.topInset,
+    env.visibleBottom,
+    env.largeViewportHeight,
+    env.toolbarSideInset,
+    env.screenWidth,
+    env.screenHeight,
+  ].join(":");
+}
+
 function useDrawerEnvironment(): IPhoneEnvironment | null {
   const [env, setEnv] = useState<IPhoneEnvironment | null>(null);
   useEffect(() => {
-    const unsubscribe = subscribeEnvironment(setEnv);
-    // MobileViewportLock scrolls to the top on mount, which animates Safari's
-    // toolbar. A sample taken mid-transition reads a transient visible height
-    // (mode "unknown" -> no under-toolbar alignment), and once the body locks
-    // no later viewport event fires to correct it. Keep sampling until the
-    // geometry holds steady, so only settled values reach the drawer.
-    let previous: string | null = null;
-    let samples = 0;
-    const timer = window.setInterval(() => {
-      const next = detectEnvironment();
-      const signature = [
-        next.mode,
-        next.topInset,
-        next.visibleBottom,
-        next.largeViewportHeight,
-        next.toolbarSideInset,
-        next.screenWidth,
-        next.screenHeight,
-      ].join(":");
-      samples += 1;
-      if (samples >= 16 || (samples >= 4 && signature === previous)) {
-        setEnv(next);
-        window.clearInterval(timer);
-        return;
-      }
-      previous = signature;
-    }, 100);
+    let sampleTimer: number | undefined;
+    // Safari animates its toolbar whenever the viewport changes: scrolling to
+    // the top on mount, the share modal's scroll lock, rotation. A sample taken
+    // mid-animation reads a transient visible height, which flips
+    // canRenderUnderToolbar off and leaves the sheet sitting above the toolbar.
+    // After every change, keep sampling until the geometry holds steady, so
+    // only settled values ever reach the drawer.
+    const settle = () => {
+      window.clearInterval(sampleTimer);
+      let previous: string | null = null;
+      let samples = 0;
+      sampleTimer = window.setInterval(() => {
+        const next = detectEnvironment();
+        const signature = drawerEnvSignature(next);
+        samples += 1;
+        if (samples >= 16 || (samples >= 4 && signature === previous)) {
+          window.clearInterval(sampleTimer);
+          setEnv(next);
+          return;
+        }
+        previous = signature;
+      }, 100);
+    };
+    const unsubscribe = subscribeEnvironment(settle);
+    settle();
     return () => {
       unsubscribe();
-      window.clearInterval(timer);
+      window.clearInterval(sampleTimer);
     };
   }, []);
   return env;
@@ -1721,7 +1732,7 @@ export function Lightbox({
                 </RoundedDrawerClose>
               </RoundedDrawerHeader>
 
-              <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+4rem)]">
+              <RoundedDrawerBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain text-left mb-[calc(max(24px,var(--rd-screen-bottom,100dvh)-var(--rd-inset,8px)-var(--rd-visible-bottom,100dvh)+env(safe-area-inset-bottom,0px))+4rem)]">
                   <div className="flex flex-col gap-4">
             {/* Structured Details Card */}
             <div className="flex flex-col">
