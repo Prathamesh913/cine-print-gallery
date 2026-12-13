@@ -21,10 +21,13 @@ the sheet.
 1. `useDrawerEnvironment` samples `detectEnvironment()`. Safari **animates its
    toolbar** whenever the viewport changes (scroll-to-top on mount, modal scroll
    locks, rotation), and a sample taken mid-animation is not valid. The hook
-   keeps sampling until two consecutive reads agree, and does this after
-   **every** viewport change, not only at mount.
-2. The settled environment is passed to `RoundedDrawerProvider` through its
-   `environment` prop.
+   publishes stabilized samples on every viewport event (including inset
+   caching during toolbar-mode flicker), and keeps sampling until two consecutive
+   reads agree after **every** viewport change, not only at mount. It uses
+   `useLayoutEffect` so the first publish happens before paint.
+2. `RoundedDrawerProvider` mounts only after the hook has an environment, and
+   always receives it through the `environment` prop. **Never** omit the prop
+   (the provider’s internal `subscribeEnvironment` does not apply inset caching).
 3. `canRenderUnderToolbar(env)` decides whether screen alignment is possible:
    iPhone + Safari + iOS 26+ + a known screen-corner profile + a finite
    `topInset`.
@@ -76,6 +79,8 @@ the sheet.
 | Symptom | Root cause |
 | --- | --- |
 | Sheet ends above the Safari toolbar (square/standard bottom corners, black band below) | The environment sample was taken mid toolbar transition (`mode` unknown -> `topInset` null -> `canRenderUnderToolbar` false). Once the body locks, no further event fires to correct it. Fixed by settling on every viewport change. |
+| Same symptom right after closing the share modal | Safari can stop recognising its toolbar mode while the URL bar expands, which nulls `topInset` even though the document origin has not moved. The hook keeps the last known compact/bottom inset for the same screen and orientation until the mode is recognised again, republishes on every viewport event, and bumps a geometry epoch when Share closes so sampling restarts. Do not set `document.body.style.overflow` from Share when `html.lightbox-open` already locks scroll (`lockDocumentScroll={false}`). |
+| Rounded drawer correct on the second poster open, wrong on the first | While `drawerEnv` was still `null` during the settle window, `environment={undefined}` made the provider use its raw `subscribeEnvironment` path (no inset caching) and its layout effect could run before the hook’s first publish. Fixed by mounting the provider only after the hook publishes and always passing `environment`. |
 | Share modal opens *behind* the sheet | `ShareModal` was nested in the lightbox root's stacking context (`z-40`) while the drawer layer is `z-50` outside it. Fixed by portaling the modal to `body` (`z-100`). |
 | Sheet title not aligned with the key/value rows | The sheet body had `px-1` while the header/footer sat at the content edge. One left edge only. |
 | Toolbar band painted a solid colour | Body shell / toolbar sampling; see `html.lightbox-open` rules. |
