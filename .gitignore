@@ -76,3 +76,7 @@ migration/audit/
 
 # Automation run artifacts (summaries uploaded by CI, never committed)
 artifacts/
+
+# Local debug captures (Revyl device sessions, generated screenshots)
+.revyl/
+screenshots/*.png
