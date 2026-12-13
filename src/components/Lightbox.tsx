@@ -183,33 +183,43 @@ function drawerEnvSignature(env: IPhoneEnvironment): string {
   ].join(":");
 }
 
-/** Keep `topInset` through Safari toolbar-mode flicker (URL bar expand, etc.). */
+/** Reapply the last under-toolbar sample when Safari flickers mode/inset (e.g. after Share). */
 function stabilizeDrawerEnvironment(
   raw: IPhoneEnvironment,
-  lastKnownInset: MutableRefObject<IPhoneEnvironment | null>,
+  lastAlignedEnv: MutableRefObject<IPhoneEnvironment | null>,
 ): IPhoneEnvironment {
   let next = raw;
-  const cached = lastKnownInset.current;
+  const cached = lastAlignedEnv.current;
   if (
-    next.topInset === null &&
+    !canRenderUnderToolbar(next) &&
+    cached &&
     next.hasCornerData &&
     !next.landscape &&
-    cached &&
-    (cached.mode === "compact" || cached.mode === "bottom") &&
     cached.screenWidth === next.screenWidth &&
     cached.screenHeight === next.screenHeight
   ) {
-    next = { ...next, topInset: cached.topInset };
+    next = {
+      ...next,
+      mode: cached.mode,
+      topInset: cached.topInset,
+      toolbarSideInset: cached.toolbarSideInset ?? next.toolbarSideInset,
+      compactExpandedBottom: cached.compactExpandedBottom ?? next.compactExpandedBottom,
+      visibleBottom: next.visibleBottom ?? cached.visibleBottom,
+    };
   }
-  if (next.topInset !== null && next.hasCornerData && !next.landscape) {
-    lastKnownInset.current = next;
+  if (canRenderUnderToolbar(next)) {
+    lastAlignedEnv.current = next;
   }
   return next;
 }
 
-function useDrawerEnvironment(resyncEpoch = 0): IPhoneEnvironment | null {
-  const lastKnownInset = useRef<IPhoneEnvironment | null>(null);
+function useDrawerEnvironment(): {
+  env: IPhoneEnvironment | null;
+  resyncDrawerGeometry: () => void;
+} {
+  const lastAlignedEnv = useRef<IPhoneEnvironment | null>(null);
   const [env, setEnv] = useState<IPhoneEnvironment | null>(null);
+  const resyncRef = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     let sampleTimer: number | undefined;
@@ -220,7 +230,7 @@ function useDrawerEnvironment(resyncEpoch = 0): IPhoneEnvironment | null {
     // After every change, keep sampling until the geometry holds steady, so
     // only settled values ever reach the drawer.
     const publish = (raw: IPhoneEnvironment) => {
-      setEnv(stabilizeDrawerEnvironment(raw, lastKnownInset));
+      setEnv(stabilizeDrawerEnvironment(raw, lastAlignedEnv));
     };
 
     const settle = () => {
@@ -228,7 +238,7 @@ function useDrawerEnvironment(resyncEpoch = 0): IPhoneEnvironment | null {
       let previous: string | null = null;
       let samples = 0;
       sampleTimer = window.setInterval(() => {
-        const next = stabilizeDrawerEnvironment(detectEnvironment(), lastKnownInset);
+        const next = stabilizeDrawerEnvironment(detectEnvironment(), lastAlignedEnv);
         const signature = drawerEnvSignature(next);
         samples += 1;
         publish(next);
@@ -240,20 +250,30 @@ function useDrawerEnvironment(resyncEpoch = 0): IPhoneEnvironment | null {
       }, 100);
     };
 
-    publish(detectEnvironment());
+    const resync = () => {
+      publish(detectEnvironment());
+      settle();
+    };
+
+    resyncRef.current = resync;
+    resync();
     const unsubscribe = subscribeEnvironment((raw) => {
       publish(raw);
       settle();
     });
-    settle();
 
     return () => {
+      resyncRef.current = null;
       unsubscribe();
       window.clearInterval(sampleTimer);
     };
-  }, [resyncEpoch]);
+  }, []);
 
-  return env;
+  const resyncDrawerGeometry = useCallback(() => {
+    resyncRef.current?.();
+  }, []);
+
+  return { env, resyncDrawerGeometry };
 }
 
 function socialLinkLabel(url: string, artistName: string): string {
@@ -357,7 +377,6 @@ export function Lightbox({
   const [zoom, setZoom] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [drawerGeometryEpoch, setDrawerGeometryEpoch] = useState(0);
   const [imageState, setImageState] = useState<ImageLoadState>(INITIAL_IMAGE_LOAD_STATE);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [posterAspect, setPosterAspect] = useState<number | null>(null);
@@ -418,7 +437,7 @@ export function Lightbox({
   const [sheetPresent, setSheetPresent] = useState(false);
   const peekTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
-  const drawerEnv = useDrawerEnvironment(drawerGeometryEpoch);
+  const { env: drawerEnv, resyncDrawerGeometry } = useDrawerEnvironment();
   const peekBottomRadius =
     drawerEnv && canRenderUnderToolbar(drawerEnv) && drawerEnv.device.radius !== null
       ? Math.max(0, drawerEnv.device.radius - 8)
@@ -1978,7 +1997,10 @@ export function Lightbox({
             lockDocumentScroll={false}
             onClose={() => {
               setShareOpen(false);
-              setDrawerGeometryEpoch((epoch) => epoch + 1);
+              resyncDrawerGeometry();
+              for (const delayMs of [120, 300, 550, 900]) {
+                window.setTimeout(() => resyncDrawerGeometry(), delayMs);
+              }
             }}
           />,
           document.body,

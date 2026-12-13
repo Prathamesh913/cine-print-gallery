@@ -114,7 +114,12 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
       if (lockDocumentScroll) {
         document.body.style.overflow = previousOverflow;
       }
-      previousFocus?.focus();
+      if (lockDocumentScroll) {
+        previousFocus?.focus();
+      } else {
+        // Let Safari's toolbar finish expanding before refocusing inside the sheet.
+        window.setTimeout(() => previousFocus?.focus(), 320);
+      }
     };
   }, [lockDocumentScroll]);
 
