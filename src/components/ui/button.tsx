@@ -10,13 +10,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "rounded-full bg-[#FF6B6B] font-semibold text-[#121212] shadow-md shadow-[#FF6B6B]/15 hover:bg-[#FF8585] active:scale-95",
+          "rounded-full bg-[#FF6B6B] font-semibold text-[#121212] shadow-md shadow-[#FF6B6B]/15 hoverable:hover:bg-[#FF8585] active:scale-95",
         outline:
-          "rounded-full border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10 active:scale-95",
-        ghost: "rounded-full text-white/75 hover:bg-white/10 hover:text-white",
+          "rounded-full border border-white/15 bg-white/5 text-white hoverable:hover:border-white/25 hoverable:hover:bg-white/10 active:scale-95",
+        ghost: "rounded-full text-white/75 hoverable:hover:bg-white/10 hoverable:hover:text-white active:scale-95",
         destructive:
-          "rounded-full border border-white/15 text-white/75 hover:border-red-400/40 hover:bg-red-400/10 hover:text-red-200",
-        link: "text-[#FF6B6B] underline-offset-4 hover:underline",
+          "rounded-full border border-white/15 text-white/75 hoverable:hover:border-red-400/40 hoverable:hover:bg-red-400/10 hoverable:hover:text-red-200 active:scale-95",
+        link: "text-[#FF6B6B] underline-offset-4 hoverable:hover:underline active:opacity-70",
       },
       size: {
         default: "min-h-11 px-5 py-2",

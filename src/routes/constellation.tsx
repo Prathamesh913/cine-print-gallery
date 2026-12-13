@@ -835,7 +835,7 @@ function ConstellationMap() {
               {/* Close Button */}
               <button
                 onClick={() => setSelectedPoster(null)}
-                className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/60 hover:text-white hover:bg-white/10 transition-all"
+                className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/60 hoverable:hover:text-white hoverable:hover:bg-white/10 transition-[color,background-color] duration-150 ease-[var(--ease-out)] active:scale-95"
               >
                 <X size={16} />
               </button>
@@ -906,9 +906,9 @@ function ConstellationMap() {
                       style={{ backgroundColor: hex }}
                       title={`Copy ${hex}`}
                       onClick={() => handleCopyColor(hex)}
-                      className="h-full w-full cursor-pointer transition-transform hover:scale-[1.08] hover:shadow-lg relative group"
+                      className="h-full w-full cursor-pointer relative group transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] hoverable:hover:scale-[1.04] hoverable:hover:shadow-lg active:scale-95"
                     >
-                      <span className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                      <span className="absolute inset-0 bg-black/30 opacity-0 hoverable:group-hover:opacity-100 flex items-center justify-center transition-opacity">
                         <Copy size={12} className="text-white" />
                       </span>
                     </div>
@@ -946,7 +946,7 @@ function ConstellationMap() {
                           style={{ backgroundColor: hex }}
                           title={`Copy ${hex}`}
                           onClick={() => handleCopyColor(hex)}
-                          className="h-full flex-grow cursor-pointer transition-all hover:flex-grow-[1.5]"
+                          className="h-full flex-grow cursor-pointer origin-center transition-transform duration-200 ease-[var(--ease-out)] hoverable:hover:scale-x-125"
                         />
                       ))}
                     </div>
@@ -988,7 +988,7 @@ function ConstellationMap() {
                     return (
                       <div
                         key={cluster.id}
-                        className="p-2.5 rounded-lg border border-white/5 bg-white/0 hover:border-white/15 transition-all"
+                        className="p-2.5 rounded-lg border border-white/5 bg-white/0 hoverable:hover:border-white/15 transition-[border-color,background-color] duration-150 ease-[var(--ease-out)]"
                       >
                         <div className="flex items-center gap-1.5">
                           <span
