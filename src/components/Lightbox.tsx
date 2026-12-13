@@ -165,6 +165,20 @@ function MobileViewportLock({
     }
     root.classList.add("lightbox-open");
     if (window.scrollY !== 0) window.scrollTo(0, 0);
+    // The rounded drawer is not fixed: its viewport is absolutely positioned at
+    // the document origin (the layer collapses to `display: contents`). Any
+    // document scroll therefore drags the whole sheet up, out from under the
+    // Safari toolbar. `overflow: hidden` does not stop programmatic or
+    // focus-driven scrolling, so pin the document while the shell is locked.
+    // The class check keeps the pin out of the way once the lightbox closes and
+    // the archive scroll position is restored.
+    const pinDocument = () => {
+      if (window.scrollY !== 0 && root.classList.contains("lightbox-open")) {
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener("scroll", pinDocument, { passive: true });
+    return () => window.removeEventListener("scroll", pinDocument);
   }, [unlocked, resetKey, savedScrollRef]);
 
   return null;
