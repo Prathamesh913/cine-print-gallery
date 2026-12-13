@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { type Poster, slugifyArtist, isKnownArtistName } from "@/lib/posters";
 import { useSaved } from "@/lib/saved";
-import { subscribeEnvironment } from "iphone-geometry";
+import { detectEnvironment, subscribeEnvironment, type IPhoneEnvironment } from "iphone-geometry";
 import {
   RoundedDrawer,
   RoundedDrawerBody,
@@ -161,18 +161,42 @@ function MobileViewportLock({
   return null;
 }
 
-function usePeekBottomRadius(): number {
-  const [radius, setRadius] = useState(24);
-  useLayoutEffect(() => {
-    return subscribeEnvironment((env) => {
-      if (canRenderUnderToolbar(env) && env.device.radius !== null) {
-        setRadius(Math.max(0, env.device.radius - 8));
-      } else {
-        setRadius(24);
+function useDrawerEnvironment(): IPhoneEnvironment | null {
+  const [env, setEnv] = useState<IPhoneEnvironment | null>(null);
+  useEffect(() => {
+    const unsubscribe = subscribeEnvironment(setEnv);
+    // MobileViewportLock scrolls to the top on mount, which animates Safari's
+    // toolbar. A sample taken mid-transition reads a transient visible height
+    // (mode "unknown" -> no under-toolbar alignment), and once the body locks
+    // no later viewport event fires to correct it. Keep sampling until the
+    // geometry holds steady, so only settled values reach the drawer.
+    let previous: string | null = null;
+    let samples = 0;
+    const timer = window.setInterval(() => {
+      const next = detectEnvironment();
+      const signature = [
+        next.mode,
+        next.topInset,
+        next.visibleBottom,
+        next.largeViewportHeight,
+        next.toolbarSideInset,
+        next.screenWidth,
+        next.screenHeight,
+      ].join(":");
+      samples += 1;
+      if (samples >= 16 || (samples >= 4 && signature === previous)) {
+        setEnv(next);
+        window.clearInterval(timer);
+        return;
       }
-    });
+      previous = signature;
+    }, 100);
+    return () => {
+      unsubscribe();
+      window.clearInterval(timer);
+    };
   }, []);
-  return radius;
+  return env;
 }
 
 // --ease-drawer gives a responsive physical launch & smooth settle for shared-element jumps;
@@ -313,7 +337,11 @@ export function Lightbox({
   const [sheetPresent, setSheetPresent] = useState(false);
   const peekTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
-  const peekBottomRadius = usePeekBottomRadius();
+  const drawerEnv = useDrawerEnvironment();
+  const peekBottomRadius =
+    drawerEnv && canRenderUnderToolbar(drawerEnv) && drawerEnv.device.radius !== null
+      ? Math.max(0, drawerEnv.device.radius - 8)
+      : 24;
   const touchStartYRef = useRef<number | null>(null);
   const touchStartTimeRef = useRef<number>(0);
   const touchLastYRef = useRef<number | null>(null);
@@ -1621,7 +1649,7 @@ export function Lightbox({
           unlocked={closingScrollTop !== null}
           savedScrollRef={savedMobileScrollRef}
         />
-        <RoundedDrawerProvider>
+        <RoundedDrawerProvider environment={drawerEnv ?? undefined}>
           <RoundedDrawer
             open={showDetails}
             onOpenChange={(next) => {
