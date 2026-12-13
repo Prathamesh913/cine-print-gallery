@@ -93,6 +93,7 @@ the sheet.
 | Sheet title not aligned with the key/value rows | The sheet body had `px-1` while the header/footer sat at the content edge. One left edge only. |
 | Toolbar band painted a solid colour | Body shell / toolbar sampling; see `html.lightbox-open` rules. |
 | Layout looks right in DevTools but wrong on the phone | Rect/`--rd-*` values can be correct while the *layer* is not screen-aligned. Always check `rd-screen-aligned` and the rendered corner shape, not just numbers. |
+| Geometry is correct but the strip behind the toolbar stays black on the first open | Seen on iPhone 14 / iOS 27 while the toolbar was still animating from the scroll-to-top: `drawer-under-toolbar`, `mode: compact`, `--rd-screen-bottom: 797px`, sheet bottom `789` and `rd-screen-aligned` were all correct, and the ancestor chain (sheet -> `.rd-drawer-viewport` -> `display: contents` layer -> body 699px, used overflow propagated to the viewport) clips nothing. The strip painted only after a later repaint (opening/closing the share modal). It did not reproduce on every run, so verify with a screenshot or screen recording - the numbers alone cannot tell you whether Safari painted the strip. Do not "fix" this by patching the environment or the geometry. |
 
 ## How to change it safely
 
