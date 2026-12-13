@@ -42,9 +42,16 @@ interface Props {
   onClose: () => void;
   /** Skip `body { overflow: hidden }` when a parent shell (e.g. lightbox) already locks scroll. */
   lockDocumentScroll?: boolean;
+  /** Fired when the system share sheet dismisses (iOS URL bar / viewport churn). */
+  onNativeShareComplete?: () => void;
 }
 
-export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props) {
+export function ShareModal({
+  poster,
+  onClose,
+  lockDocumentScroll = true,
+  onNativeShareComplete,
+}: Props) {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -410,6 +417,7 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
       }
     } finally {
       setSharing(false);
+      onNativeShareComplete?.();
     }
   };
 
@@ -429,12 +437,16 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
   };
 
   const handleNativeShareLink = async () => {
-    const ok = await nativeShare({
-      title: poster ? `${poster.title} — CinePrint` : "CinePrint",
-      text: shareText,
-      url: shareUrl,
-    });
-    if (!ok) handleCopyShareLink();
+    try {
+      const ok = await nativeShare({
+        title: poster ? `${poster.title} — CinePrint` : "CinePrint",
+        text: shareText,
+        url: shareUrl,
+      });
+      if (!ok) handleCopyShareLink();
+    } finally {
+      onNativeShareComplete?.();
+    }
   };
 
   return (
