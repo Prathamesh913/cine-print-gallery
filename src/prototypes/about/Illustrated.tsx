@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
+import { PosterImage } from "@/components/PosterImage";
 import { HeroTop } from "./HeroTop";
 import {
   exploreTiles,
@@ -11,10 +12,11 @@ import {
 } from "./shared";
 
 /**
- * Ledger — rest axis: table. Stats and explore collapse into one ruled
- * ledger with aligned label / detail / value columns, maker as the last row.
+ * Illustrated — ledger with thumbnails: every explore row carries a small
+ * poster cover, so the table stays catalogue-like but visual.
  */
-export function LedgerAbout({ posters, stats }: AboutVariantProps) {
+export function IllustratedAbout({ posters, stats }: AboutVariantProps) {
+  const strip = posters.slice(0, 5);
   return (
     <main className="flex-grow pb-16">
       <HeroTop posters={posters} />
@@ -31,56 +33,72 @@ export function LedgerAbout({ posters, stats }: AboutVariantProps) {
                 <tr key={cell.label} className="border-b border-white/10">
                   <th
                     scope="row"
-                    className="px-4 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-white/45 sm:px-5"
+                    className="px-4 py-3.5 pl-4 text-xs font-medium uppercase tracking-[0.14em] text-white/45 sm:px-5 sm:pl-20"
                   >
                     {cell.label}
                   </th>
                   <td className="hidden px-2 py-3.5 text-sm text-white/40 sm:table-cell">
                     in the archive
                   </td>
-                  <td className="px-4 py-3.5 text-right font-heading text-lg font-semibold tabular-nums sm:px-5">
+                  <td className="px-4 py-3.5 pr-4 text-right font-heading text-lg font-semibold tabular-nums sm:px-5 sm:pr-5">
                     {cell.value}
                   </td>
                 </tr>
               ))}
-              {exploreTiles.map(({ to, label, description }) => (
-                <tr
-                  key={label}
-                  className="group border-b border-white/10 transition-colors duration-150 last:border-b-0 hover:bg-white/[0.04]"
-                >
-                  <th
-                    scope="row"
-                    className="px-4 py-3.5 text-[15px] font-medium uppercase tracking-[0.14em] text-white/85 sm:px-5"
+              {exploreTiles.map(({ to, label, description }, i) => {
+                const cover = strip[i % strip.length];
+                return (
+                  <tr
+                    key={label}
+                    className="group border-b border-white/10 transition-colors duration-150 last:border-b-0 hover:bg-white/[0.04]"
                   >
-                    <Link
-                      to={to}
-                      preload="intent"
-                      className={`transition-colors duration-150 group-hover:text-[#FF8585] ${focusRing}`}
+                    <th
+                      scope="row"
+                      className="px-4 py-2.5 text-[15px] font-medium uppercase tracking-[0.14em] text-white/85 sm:px-5"
                     >
-                      {label}
-                    </Link>
-                  </th>
-                  <td className="hidden px-2 py-3.5 text-sm text-white/50 sm:table-cell">
-                    {description}
-                  </td>
-                  <td className="px-4 py-3.5 text-right sm:px-5">
-                    <Link
-                      to={to}
-                      preload="intent"
-                      aria-label={`Go to ${label}`}
-                      tabIndex={-1}
-                      className={`inline-flex text-white/35 transition-all duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6B6B] ${focusRing}`}
-                    >
-                      <ArrowUpRight size={17} />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+                      <Link
+                        to={to}
+                        preload="intent"
+                        className={`flex items-center gap-3.5 ${focusRing}`}
+                      >
+                        {cover && (
+                          <span className="block aspect-[2/3] w-9 shrink-0 overflow-hidden rounded transition-transform duration-200 ease-[var(--ease-out)] group-hover:scale-[1.06]">
+                            <PosterImage
+                              poster={cover}
+                              purpose="gallery"
+                              loading="lazy"
+                              decoding="async"
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          </span>
+                        )}
+                        <span className="transition-colors duration-150 group-hover:text-[#FF8585]">
+                          {label}
+                        </span>
+                      </Link>
+                    </th>
+                    <td className="hidden px-2 py-2.5 text-sm text-white/50 sm:table-cell">
+                      {description}
+                    </td>
+                    <td className="px-4 py-2.5 pr-4 text-right sm:px-5 sm:pr-5">
+                      <Link
+                        to={to}
+                        preload="intent"
+                        aria-label={`Go to ${label}`}
+                        tabIndex={-1}
+                        className={`inline-flex text-white/35 transition-all duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6B6B] ${focusRing}`}
+                      >
+                        <ArrowUpRight size={17} />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
-        {/* Maker as the ledger's closing row */}
         <div
           className="animate-in fade-in slide-in-from-bottom-2 mt-8 flex flex-wrap items-center gap-x-10 gap-y-5 duration-500 ease-[var(--ease-out)]"
           style={rise(550)}

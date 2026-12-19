@@ -3,9 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { fetchNotionPosters } from "@/lib/notion";
-import { CenteredAbout } from "@/prototypes/about/Centered";
-import { LedgerAbout } from "@/prototypes/about/Ledger";
-import { AccentAbout } from "@/prototypes/about/Accent";
+import { DenseAbout } from "@/prototypes/about/Dense";
+import { TwinAbout } from "@/prototypes/about/Twin";
+import { IllustratedAbout } from "@/prototypes/about/Illustrated";
 import type { AboutVariantProps } from "@/prototypes/about/shared";
 
 // Isolated prototype surface for the About page. Nothing in production imports
@@ -17,9 +17,9 @@ export const Route = createFileRoute("/prototypes/about")({
 });
 
 const VARIANTS = [
-  { name: "Centered", Component: CenteredAbout },
-  { name: "Ledger", Component: LedgerAbout },
-  { name: "Accent", Component: AccentAbout },
+  { name: "Dense", Component: DenseAbout },
+  { name: "Twin", Component: TwinAbout },
+  { name: "Illustrated", Component: IllustratedAbout },
 ] as const;
 
 /* Picker styles — verbatim from the prototype skill spec (PICKER.md). */
