@@ -144,7 +144,11 @@ export function PosterCard({ poster, galleryPosters, onContextMenu, badge }: Pro
         </div>
       </Link>
 
-      {badge && <div className="pointer-events-none absolute left-2 top-2 z-10">{badge}</div>}
+      {badge && (
+        <div className="pointer-events-none absolute left-2 top-2 z-10 opacity-100 transition-opacity duration-200 ease-[var(--ease-out)] hoverable:sm:group-hover:opacity-100 sm:opacity-0">
+          {badge}
+        </div>
+      )}
 
       <button
         type="button"

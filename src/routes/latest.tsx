@@ -1,11 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { Clock, ArrowLeft, Share2 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { PosterCard } from "@/components/PosterCard";
-import { ContextMenu } from "@/components/ContextMenu";
-import type { Poster } from "@/lib/posters";
+import { PosterGrid } from "@/components/PosterGrid";
 import { fetchNotionPosters } from "@/lib/notion";
 import { LATEST_LIMIT, formatAddedDate, selectLatestPosters } from "@/lib/latest";
 import { pageHead, SITE_ORIGIN } from "@/lib/seo";
@@ -41,11 +38,6 @@ export const Route = createFileRoute("/latest")({
 
 function LatestPage() {
   const { posters } = Route.useLoaderData();
-  const [contextMenu, setContextMenu] = useState<{
-    x: number;
-    y: number;
-    poster: Poster;
-  } | null>(null);
 
   const handleShare = async () => {
     const url = buildLatestShareUrl();
@@ -66,7 +58,7 @@ function LatestPage() {
       style={{ backgroundColor: "#000000", color: "#F5F5F5" }}
     >
       <Header showSearch={false} />
-      <main className="page-shell w-full max-w-6xl flex-grow py-10">
+      <main className="page-shell w-full flex-grow py-10">
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white/80 transition hover:border-white/25 hover:text-[#FF6B6B]"
@@ -101,37 +93,20 @@ function LatestPage() {
             </Link>
           </div>
         ) : (
-          <>
-            <ol className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {posters.map((poster) => {
+          <div className="mt-8">
+            <PosterGrid
+              posters={posters}
+              pageSize={posters.length}
+              badgeForPoster={(poster) => {
                 const added = formatAddedDate(poster.createdAt);
-                return (
-                  <li key={poster.id}>
-                    <PosterCard
-                      poster={poster}
-                      galleryPosters={posters}
-                      onContextMenu={(x, y, p) => setContextMenu({ x, y, poster: p })}
-                      badge={
-                        added ? (
-                          <span className="inline-flex items-center rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
-                            Added {added}
-                          </span>
-                        ) : undefined
-                      }
-                    />
-                  </li>
-                );
-              })}
-            </ol>
-            {contextMenu && (
-              <ContextMenu
-                x={contextMenu.x}
-                y={contextMenu.y}
-                poster={contextMenu.poster}
-                onClose={() => setContextMenu(null)}
-              />
-            )}
-          </>
+                return added ? (
+                  <span className="inline-flex items-center rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
+                    Added {added}
+                  </span>
+                ) : undefined;
+              }}
+            />
+          </div>
         )}
       </main>
       <Footer />
