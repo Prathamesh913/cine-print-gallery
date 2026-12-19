@@ -1,9 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Clock, ArrowLeft, Share2 } from "lucide-react";
-import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { PosterImage } from "@/components/PosterImage";
+import { PosterCard } from "@/components/PosterCard";
+import { ContextMenu } from "@/components/ContextMenu";
+import type { Poster } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
 import { LATEST_LIMIT, formatAddedDate, selectLatestPosters } from "@/lib/latest";
 import { pageHead, SITE_ORIGIN } from "@/lib/seo";
@@ -39,8 +41,11 @@ export const Route = createFileRoute("/latest")({
 
 function LatestPage() {
   const { posters } = Route.useLoaderData();
-  const navigate = useNavigate();
-  const lightbox = useOptionalPosterLightbox();
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    poster: Poster;
+  } | null>(null);
 
   const handleShare = async () => {
     const url = buildLatestShareUrl();
@@ -96,49 +101,37 @@ function LatestPage() {
             </Link>
           </div>
         ) : (
-          <ol className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-            {posters.map((poster) => {
-              const added = formatAddedDate(poster.createdAt);
-              return (
-                <li key={poster.id}>
-                  <button
-                    data-poster-source-id={poster.id}
-                    onClick={(e) => {
-                      if (lightbox) {
-                        const artwork = e.currentTarget.querySelector("img") ?? e.currentTarget;
-                        lightbox.openPoster(poster, posters, {
-                          sourceRect: artwork.getBoundingClientRect(),
-                        });
-                      } else {
-                        navigate({ to: "/poster/$id", params: { id: poster.id } });
+          <>
+            <ol className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {posters.map((poster) => {
+                const added = formatAddedDate(poster.createdAt);
+                return (
+                  <li key={poster.id}>
+                    <PosterCard
+                      poster={poster}
+                      galleryPosters={posters}
+                      onContextMenu={(x, y, p) => setContextMenu({ x, y, poster: p })}
+                      badge={
+                        added ? (
+                          <span className="inline-flex items-center rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
+                            Added {added}
+                          </span>
+                        ) : undefined
                       }
-                    }}
-                    className="group relative block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
-                  >
-                    <div
-                      className="relative w-full overflow-hidden rounded-lg bg-[#1E1E1E]"
-                      style={{ aspectRatio: "2 / 3" }}
-                    >
-                      <PosterImage
-                        poster={poster}
-                        purpose="gallery"
-                        alt={`${poster.title} (${poster.year}) by ${poster.artist}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div className="pt-3">
-                      <p className="truncate text-sm font-semibold">{poster.title}</p>
-                      <p className="truncate text-xs text-white/55">by {poster.artist}</p>
-                      {added && (
-                        <p className="mt-1.5 text-xs tabular-nums text-white/45">Added {added}</p>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+            {contextMenu && (
+              <ContextMenu
+                x={contextMenu.x}
+                y={contextMenu.y}
+                poster={contextMenu.poster}
+                onClose={() => setContextMenu(null)}
+              />
+            )}
+          </>
         )}
       </main>
       <Footer />
