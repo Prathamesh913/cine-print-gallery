@@ -31,6 +31,8 @@ export interface Poster {
   backgroundUrl?: string;
   libraryNames?: string[];
   slug?: string;
+  /** ISO timestamp of when the poster first entered the catalogue, when known. */
+  createdAt?: string;
   /**
    * Verified R2 image references for posters created after the one-time
    * migration. Existing posters are served from the generated runtime map.

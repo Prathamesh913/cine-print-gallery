@@ -73,7 +73,7 @@ describe("static pages", () => {
       "https://cineprint.click/styles",
       "https://cineprint.click/submit",
       "https://cineprint.click/constellation",
-      "https://cineprint.click/trending",
+      "https://cineprint.click/latest",
     ]);
     expect([...STATIC_PATHS]).toEqual([
       "/",
@@ -83,7 +83,7 @@ describe("static pages", () => {
       "/styles",
       "/submit",
       "/constellation",
-      "/trending",
+      "/latest",
     ]);
   });
 });
@@ -276,9 +276,9 @@ describe("generated artifacts on disk", () => {
       "/artists",
       "/constellation",
       "/genres",
+      "/latest",
       "/styles",
       "/submit",
-      "/trending",
     ]);
   });
 

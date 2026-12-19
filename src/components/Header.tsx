@@ -104,7 +104,8 @@ export function Header({
             </button>
           )}
           {/* <NavLink to="/constellation">Constellation</NavLink> — hidden until public release */}
-          <NavLink to="/trending">Trending</NavLink>
+          {/* Trending is temporarily disabled; see src/routes/-trending.tsx */}
+          <NavLink to="/latest">Latest</NavLink>
           <NavLink to="/about">About</NavLink>
           <NavLink to="/submit">Submit</NavLink>
           <NavLink to="/saved">Saved</NavLink>
@@ -178,8 +179,9 @@ export function Header({
               </MobileAction>
             )}
             {/* <MobileNavLink to="/constellation" onClick={() => setMobileOpen(false)}>Constellation</MobileNavLink> — hidden until public release */}
-            <MobileNavLink to="/trending" onClick={() => setMobileOpen(false)}>
-              Trending
+            {/* Trending is temporarily disabled; see src/routes/-trending.tsx */}
+            <MobileNavLink to="/latest" onClick={() => setMobileOpen(false)}>
+              Latest
             </MobileNavLink>
             <MobileNavLink to="/about" onClick={() => setMobileOpen(false)}>
               About

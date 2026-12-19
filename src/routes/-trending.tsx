@@ -1,3 +1,15 @@
+/*
+ * Temporarily disabled — there isn't enough pin/collection data yet to rank
+ * posters as "trending". The navigation now points to /latest
+ * (see src/routes/latest.tsx).
+ *
+ * To restore: rename this file to trending.tsx, remove the comment wrapper,
+ * restore the nav links in src/components/Header.tsx, re-add "/trending" to
+ * STATIC_PATHS in src/lib/sitemap.ts, and uncomment buildTrendingShareUrl in
+ * src/lib/share.ts.
+ *
+ * Original implementation:
+ *
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Flame, ArrowLeft, Share2 } from "lucide-react";
 import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
@@ -182,3 +194,4 @@ function TrendingPage() {
     </div>
   );
 }
+ */

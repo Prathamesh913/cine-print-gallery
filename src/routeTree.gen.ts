@@ -15,13 +15,13 @@ import { Route as ArtistsRouteImport } from './routes/artists'
 import { Route as ConstellationRouteImport } from './routes/constellation'
 import { Route as DrawerDemoV2RouteImport } from './routes/drawer-demo-v2'
 import { Route as GenresRouteImport } from './routes/genres'
+import { Route as LatestRouteImport } from './routes/latest'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as StylesRouteImport } from './routes/styles'
 import { Route as SubmitRouteImport } from './routes/submit'
-import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as ArtistSlugRouteImport } from './routes/artist/$slug'
 import { Route as CIdRouteImport } from './routes/c/$id'
 import { Route as FilmSlugRouteImport } from './routes/film/$slug'
@@ -59,6 +59,11 @@ const GenresRoute = GenresRouteImport.update({
   path: '/genres',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LatestRoute = LatestRouteImport.update({
+  id: '/latest',
+  path: '/latest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -87,11 +92,6 @@ const StylesRoute = StylesRouteImport.update({
 const SubmitRoute = SubmitRouteImport.update({
   id: '/submit',
   path: '/submit',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TrendingRoute = TrendingRouteImport.update({
-  id: '/trending',
-  path: '/trending',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArtistSlugRoute = ArtistSlugRouteImport.update({
@@ -132,13 +132,13 @@ export interface FileRoutesByFullPath {
   '/constellation': typeof ConstellationRoute
   '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
+  '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
-  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -153,13 +153,13 @@ export interface FileRoutesByTo {
   '/constellation': typeof ConstellationRoute
   '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
+  '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
-  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -175,13 +175,13 @@ export interface FileRoutesById {
   '/constellation': typeof ConstellationRoute
   '/drawer-demo-v2': typeof DrawerDemoV2Route
   '/genres': typeof GenresRoute
+  '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/styles': typeof StylesRoute
   '/submit': typeof SubmitRoute
-  '/trending': typeof TrendingRoute
   '/artist/$slug': typeof ArtistSlugRoute
   '/c/$id': typeof CIdRoute
   '/film/$slug': typeof FilmSlugRoute
@@ -198,13 +198,13 @@ export interface FileRouteTypes {
     | '/constellation'
     | '/drawer-demo-v2'
     | '/genres'
+    | '/latest'
     | '/login'
     | '/privacy'
     | '/profile'
     | '/saved'
     | '/styles'
     | '/submit'
-    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -219,13 +219,13 @@ export interface FileRouteTypes {
     | '/constellation'
     | '/drawer-demo-v2'
     | '/genres'
+    | '/latest'
     | '/login'
     | '/privacy'
     | '/profile'
     | '/saved'
     | '/styles'
     | '/submit'
-    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -240,13 +240,13 @@ export interface FileRouteTypes {
     | '/constellation'
     | '/drawer-demo-v2'
     | '/genres'
+    | '/latest'
     | '/login'
     | '/privacy'
     | '/profile'
     | '/saved'
     | '/styles'
     | '/submit'
-    | '/trending'
     | '/artist/$slug'
     | '/c/$id'
     | '/film/$slug'
@@ -262,13 +262,13 @@ export interface RootRouteChildren {
   ConstellationRoute: typeof ConstellationRoute
   DrawerDemoV2Route: typeof DrawerDemoV2Route
   GenresRoute: typeof GenresRoute
+  LatestRoute: typeof LatestRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   SavedRoute: typeof SavedRoute
   StylesRoute: typeof StylesRoute
   SubmitRoute: typeof SubmitRoute
-  TrendingRoute: typeof TrendingRoute
   ArtistSlugRoute: typeof ArtistSlugRoute
   CIdRoute: typeof CIdRoute
   FilmSlugRoute: typeof FilmSlugRoute
@@ -321,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GenresRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/latest': {
+      id: '/latest'
+      path: '/latest'
+      fullPath: '/latest'
+      preLoaderRoute: typeof LatestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -361,13 +368,6 @@ declare module '@tanstack/react-router' {
       path: '/submit'
       fullPath: '/submit'
       preLoaderRoute: typeof SubmitRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trending': {
-      id: '/trending'
-      path: '/trending'
-      fullPath: '/trending'
-      preLoaderRoute: typeof TrendingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/artist/$slug': {
@@ -422,13 +422,13 @@ const rootRouteChildren: RootRouteChildren = {
   ConstellationRoute: ConstellationRoute,
   DrawerDemoV2Route: DrawerDemoV2Route,
   GenresRoute: GenresRoute,
+  LatestRoute: LatestRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   SavedRoute: SavedRoute,
   StylesRoute: StylesRoute,
   SubmitRoute: SubmitRoute,
-  TrendingRoute: TrendingRoute,
   ArtistSlugRoute: ArtistSlugRoute,
   CIdRoute: CIdRoute,
   FilmSlugRoute: FilmSlugRoute,
