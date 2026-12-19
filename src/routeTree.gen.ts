@@ -28,6 +28,7 @@ import { Route as CIdRouteImport } from './routes/c/$id'
 import { Route as FilmSlugRouteImport } from './routes/film/$slug'
 import { Route as GenreSlugRouteImport } from './routes/genre/$slug'
 import { Route as PosterIdRouteImport } from './routes/poster/$id'
+import { Route as PrototypesAboutRouteImport } from './routes/prototypes/about'
 import { Route as StyleSlugRouteImport } from './routes/style/$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const PosterIdRoute = PosterIdRouteImport.update({
   path: '/poster/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypesAboutRoute = PrototypesAboutRouteImport.update({
+  id: '/prototypes/about',
+  path: '/prototypes/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StyleSlugRoute = StyleSlugRouteImport.update({
   id: '/style/$slug',
   path: '/style/$slug',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/film/$slug': typeof FilmSlugRoute
   '/genre/$slug': typeof GenreSlugRoute
   '/poster/$id': typeof PosterIdRoute
+  '/prototypes/about': typeof PrototypesAboutRoute
   '/style/$slug': typeof StyleSlugRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/film/$slug': typeof FilmSlugRoute
   '/genre/$slug': typeof GenreSlugRoute
   '/poster/$id': typeof PosterIdRoute
+  '/prototypes/about': typeof PrototypesAboutRoute
   '/style/$slug': typeof StyleSlugRoute
 }
 export interface FileRoutesById {
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/film/$slug': typeof FilmSlugRoute
   '/genre/$slug': typeof GenreSlugRoute
   '/poster/$id': typeof PosterIdRoute
+  '/prototypes/about': typeof PrototypesAboutRoute
   '/style/$slug': typeof StyleSlugRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/film/$slug'
     | '/genre/$slug'
     | '/poster/$id'
+    | '/prototypes/about'
     | '/style/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/film/$slug'
     | '/genre/$slug'
     | '/poster/$id'
+    | '/prototypes/about'
     | '/style/$slug'
   id:
     | '__root__'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/film/$slug'
     | '/genre/$slug'
     | '/poster/$id'
+    | '/prototypes/about'
     | '/style/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   FilmSlugRoute: typeof FilmSlugRoute
   GenreSlugRoute: typeof GenreSlugRoute
   PosterIdRoute: typeof PosterIdRoute
+  PrototypesAboutRoute: typeof PrototypesAboutRoute
   StyleSlugRoute: typeof StyleSlugRoute
 }
 
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PosterIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototypes/about': {
+      id: '/prototypes/about'
+      path: '/prototypes/about'
+      fullPath: '/prototypes/about'
+      preLoaderRoute: typeof PrototypesAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/style/$slug': {
       id: '/style/$slug'
       path: '/style/$slug'
@@ -455,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   FilmSlugRoute: FilmSlugRoute,
   GenreSlugRoute: GenreSlugRoute,
   PosterIdRoute: PosterIdRoute,
+  PrototypesAboutRoute: PrototypesAboutRoute,
   StyleSlugRoute: StyleSlugRoute,
 }
 export const routeTree = rootRouteImport
