@@ -29,3 +29,10 @@ export const finePrint =
 
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]";
+
+/** Staggered entrance helper: fade+rise with a per-section delay. */
+export const rise = (delay: number) =>
+  ({
+    animationDelay: `${delay}ms`,
+    animationFillMode: "backwards",
+  }) as React.CSSProperties;
