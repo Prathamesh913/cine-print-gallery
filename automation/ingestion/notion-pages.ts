@@ -45,6 +45,8 @@ export interface NotionPageSource {
   listIdentityRecords(): Promise<IdentityRecord[]>;
   /** Validates every configured Notion object before any record is processed. */
   preflight?(): Promise<void>;
+  /** Writes a classified Style select value back to Notion for a page. */
+  updateStyle?(pageId: string, style: string): Promise<void>;
 }
 
 export interface NotionPollingSourceOptions {
@@ -220,5 +222,25 @@ export class NotionPollingSource implements NotionPageSource {
     }
 
     return identityRecordsFromNotion(rows);
+  }
+
+  async updateStyle(pageId: string, style: string): Promise<void> {
+    await withNotionRetry(
+      () =>
+        this.client.pages.update({
+          page_id: pageId,
+          properties: {
+            Style: {
+              select: { name: style },
+            },
+          },
+        }),
+      {
+        retries: this.retries,
+        baseDelayMs: this.baseDelayMs,
+        logger: this.options.logger,
+        event: "notion.update_style",
+      },
+    );
   }
 }

@@ -348,11 +348,21 @@ export function recordMatchesExisting(
   return true;
 }
 
+export interface PublishStyleClassifierInput {
+  title: string;
+  year: number;
+  imageUrl: string;
+}
+
 export interface PublishDeps {
   source: NotionPageSource;
   catalog: PosterCatalog;
   jobs: JobStore;
   logger: Logger;
+  /** Optional poster style classifier for blank Notion Style values. */
+  classifyStyle?: (input: PublishStyleClassifierInput) => Promise<string | null>;
+  /** Writes the classified Style back to Notion on apply runs. */
+  updateNotionStyle?: (pageId: string, style: string) => Promise<void>;
   now?: () => Date;
   batchLimit?: number;
   /** Where skip detection read existing state from. */
@@ -535,6 +545,38 @@ export async function runPublishingSync(
 
       const built = buildPosterRecord(item, job, { creating: !existing });
       const creating = !existing;
+      let pendingNotionStyle: string | null = null;
+
+      // Never overwrite a Style already set in Notion. When blank and a
+      // classifier is wired (OpenCode Go DeepSeek V4.1 Flash 1214), classify
+      // now so both Notion and Firestore receive the Style in this pass.
+      if (!presentString(built.data.style) && deps.classifyStyle) {
+        try {
+          const predicted = await deps.classifyStyle({
+            title: String(built.data.title ?? ""),
+            year: Number(built.data.year ?? 0),
+            imageUrl: String(built.data.image ?? ""),
+          });
+          if (predicted) {
+            pendingNotionStyle = predicted;
+            const nextData = { ...built.data, style: predicted } as Record<string, unknown>;
+            delete nextData.contentHash;
+            built.data.style = predicted;
+            built.data.contentHash = contentFingerprint(nextData);
+            logger.info("publish.style_classified", {
+              posterId: targetId,
+              pageId: item.page.id,
+              style: predicted,
+            });
+          }
+        } catch (error) {
+          logger.warn("publish.style_classification_failed", {
+            posterId: targetId,
+            pageId: item.page.id,
+            reason: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
 
       if (existing && recordMatchesExisting(existing.data, built.data)) {
         counts.alreadySynchronized += 1;
@@ -563,8 +605,18 @@ export async function runPublishingSync(
         logger.info("publish.dry_run_write_planned", {
           posterId: targetId,
           action: creating ? "create" : "update",
+          ...(pendingNotionStyle ? { notionStyle: pendingNotionStyle } : {}),
         });
         continue;
+      }
+
+      if (pendingNotionStyle && deps.updateNotionStyle) {
+        await deps.updateNotionStyle(item.page.id, pendingNotionStyle);
+        logger.info("publish.notion_style_updated", {
+          posterId: targetId,
+          pageId: item.page.id,
+          style: pendingNotionStyle,
+        });
       }
 
       if (creating) {

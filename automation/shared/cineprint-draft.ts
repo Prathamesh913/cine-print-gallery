@@ -14,4 +14,9 @@ export interface CinePrintDraft {
    * the legacy manual import, whose behaviour must stay unchanged.
    */
   posterId?: string;
+  /**
+   * Visual poster style classified automatically during ingestion (e.g.
+   * Illustrated, Minimalist, Painted). Optional so legacy callers remain valid.
+   */
+  style?: string;
 }

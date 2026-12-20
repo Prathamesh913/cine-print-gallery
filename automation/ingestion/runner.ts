@@ -52,6 +52,12 @@ export interface IngestionCandidate {
   draft: CinePrintDraft & { posterId: string; raindropId: string };
 }
 
+export interface StyleClassifierInput {
+  title: string;
+  year: number;
+  imageBuffer: Buffer;
+}
+
 export interface IngestionRunnerDeps {
   jobStore: JobStore;
   enrich: (draft: CinePrintDraft, job: IngestionJob | null) => Promise<EnrichedDraft>;
@@ -60,6 +66,8 @@ export interface IngestionRunnerDeps {
   r2: Pick<R2ImagePublisher, "publish"> | null;
   optimizer: Parameters<typeof optimizedVersionKey>[2];
   drafts: Pick<NotionDraftSync, "syncOne">;
+  /** Optional poster style classifier (OpenCode Go DeepSeek V4.1 Flash 1214). */
+  classifyStyle?: (input: StyleClassifierInput) => Promise<string | null>;
   logger: Logger;
   now?: () => Date;
   concurrency?: number;
@@ -377,9 +385,11 @@ export async function runIngestion(
       await save(job);
 
       let images = job.images;
+      let downloadedBuffer: Buffer | null = null;
 
       if (!images) {
         const downloaded = await deps.download(candidate.sourceImageUrl);
+        downloadedBuffer = downloaded.buffer;
         const prepared = await deps.prepare(downloaded);
         const sourceSha256 = prepared.original.sha256;
 
@@ -430,8 +440,33 @@ export async function runIngestion(
         return;
       }
 
+      let classifiedStyle = enriched.style;
+      if (!classifiedStyle && deps.classifyStyle) {
+        try {
+          const buffer = downloadedBuffer ?? (await deps.download(images.original.url)).buffer;
+          const predicted = await deps.classifyStyle({
+            title: candidate.draft.title,
+            year: candidate.draft.year,
+            imageBuffer: buffer,
+          });
+          if (predicted) {
+            classifiedStyle = predicted;
+            logger.info("ingest.style_classified", {
+              posterId: candidate.posterId,
+              style: predicted,
+            });
+          }
+        } catch (error) {
+          logger.warn("ingest.style_classification_failed", {
+            posterId: candidate.posterId,
+            reason: messageOf(error),
+          });
+        }
+      }
+
       const notionDraft: EnrichedDraft = {
         ...enriched,
+        ...(classifiedStyle ? { style: classifiedStyle } : {}),
         posterId: candidate.posterId,
         imageUrl: images.original.url,
       };

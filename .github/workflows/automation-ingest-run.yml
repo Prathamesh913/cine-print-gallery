@@ -47,6 +47,8 @@ on:
         required: false
       RAWG_API_KEY:
         required: false
+      OPENCODE_API_KEY:
+        required: false
       NOTION_KEY:
         required: false
       R2_ACCOUNT_ID:
@@ -104,6 +106,7 @@ jobs:
           RAINDROP_COLLECTION_ID: ${{ vars.RAINDROP_COLLECTION_ID }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           NOTION_KEY: ${{ secrets.NOTION_KEY }}
           NOTION_DATABASE_ID: ${{ vars.NOTION_DATABASE_ID }}
           # Explicit Poster Library data source. The database also contains the

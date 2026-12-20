@@ -13,6 +13,7 @@ export const IMAGE_URL_PROPERTY = "Image URL";
 export const SOURCE_URL_PROPERTY = "Source URL";
 export const RAINDROP_ID_PROPERTY = "Raindrop ID";
 export const CANONICAL_POSTER_ID_PROPERTY = "CinePrint Poster ID";
+export const STYLE_PROPERTY = "Style";
 export const STATUS_PROPERTY = "Status";
 export const DRAFT_STATUS = "Draft";
 
@@ -30,7 +31,7 @@ interface FieldMapping {
   build: (draft: EnrichedDraftWithTmdb) => unknown;
   value: (draft: EnrichedDraftWithTmdb) => unknown;
   /** Only participate when the draft carries this optional value. */
-  requires?: "posterId";
+  requires?: "posterId" | "style";
 }
 
 function textProperty(content: string) {
@@ -112,12 +113,19 @@ const FIELD_MAPPINGS: FieldMapping[] = [
     value: (draft) => draft.posterId ?? null,
     requires: "posterId",
   },
+  {
+    property: STYLE_PROPERTY,
+    build: (draft) => ({ select: { name: draft.style! } }),
+    value: (draft) => draft.style ?? null,
+    requires: "style",
+  },
 ];
 
 function activeMappings(draft: EnrichedDraft): FieldMapping[] {
   const enriched = requireEnrichment(draft);
   return FIELD_MAPPINGS.filter((mapping) => {
     if (mapping.requires === "posterId") return Boolean(enriched.posterId);
+    if (mapping.requires === "style") return Boolean(enriched.style);
     return true;
   });
 }

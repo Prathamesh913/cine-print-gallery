@@ -44,6 +44,7 @@ coverage/
 # Scratch / test scripts
 test-notion.cjs
 test-prototype.cjs
+.tmp/
 
 tsconfig.json
 vite.config.ts
