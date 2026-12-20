@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { type Poster, slugifyArtist } from "@/lib/posters";
 import { PosterImage } from "@/components/PosterImage";
-import { FolderCardBody } from "@/components/FolderCard";
+import { FolderCardBody, folderCardLinkClass } from "@/components/FolderCard";
 import { getPosterImageUrl } from "@/lib/poster-images";
 import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]";
@@ -321,17 +321,15 @@ export interface RailFilm {
   covers: Poster[];
 }
 
-/** Premade film/show collections — the same folder card as the artist rail. */
+/** Premade film/show collections — the same Open folder stack as the artist rail. */
 export function FilmRail({ films }: { films: RailFilm[] }) {
   if (films.length === 0) return null;
 
   return (
     <section aria-label="Premade collections">
-      <h2 className="mb-3 font-heading text-base font-semibold text-[#F5F5F5]">
-        Premade collections
-      </h2>
+      <h2 className="font-heading text-base font-semibold text-[#F5F5F5]">Premade collections</h2>
       <div
-        className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
+        className="-mx-1 -mt-6 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
         style={{ scrollPaddingInline: "1rem" }}
       >
         {films.map(({ slug, title, count, covers }) => (
@@ -340,7 +338,7 @@ export function FilmRail({ films }: { films: RailFilm[] }) {
             to="/film/$slug"
             params={{ slug }}
             aria-label={`${title}, ${count} poster${count === 1 ? "" : "s"}`}
-            className={`group relative flex w-56 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/12 bg-white/[0.06] transition-[transform,border-color,background-color] duration-[160ms] ease-[var(--ease-out)] hover:border-white/20 hover:bg-white/[0.08] hoverable:hover:-translate-y-[1px] active:scale-[0.98] sm:w-64 ${focusRing}`}
+            className={`${folderCardLinkClass} w-[196px] shrink-0 snap-start sm:w-[220px]`}
           >
             <FolderCardBody name={title} count={count} covers={covers} />
           </Link>
@@ -350,15 +348,15 @@ export function FilmRail({ films }: { films: RailFilm[] }) {
   );
 }
 
-/** ArtistRail — collection/folder card: artwork emerges from behind a substantial metadata panel. */
+/** ArtistRail — frameless Open collection stack that fans upward on hover/focus. */
 export function ArtistRail({ artists }: { artists: RailArtist[] }) {
   if (artists.length < 4) return null;
 
   return (
     <section aria-label="Explore artists">
-      <h2 className="mb-3 font-heading text-base font-semibold text-[#F5F5F5]">Explore artists</h2>
+      <h2 className="font-heading text-base font-semibold text-[#F5F5F5]">Explore artists</h2>
       <div
-        className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
+        className="-mx-1 -mt-6 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-px-4 px-1 pb-3 scrollbar-hide"
         style={{ scrollPaddingInline: "1rem" }}
       >
         {artists.map(({ name, count, covers }) => (
@@ -367,7 +365,7 @@ export function ArtistRail({ artists }: { artists: RailArtist[] }) {
             to="/artist/$slug"
             params={{ slug: slugifyArtist(name) }}
             aria-label={`${name}, ${count} poster${count === 1 ? "" : "s"}`}
-            className={`group relative flex w-56 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/12 bg-white/[0.06] transition-[transform,border-color,background-color] duration-[160ms] ease-[var(--ease-out)] hover:border-white/20 hover:bg-white/[0.08] hoverable:hover:-translate-y-[1px] active:scale-[0.98] sm:w-64 ${focusRing}`}
+            className={`${folderCardLinkClass} w-[196px] shrink-0 snap-start sm:w-[220px]`}
           >
             <FolderCardBody name={name} count={count} covers={covers} />
           </Link>
