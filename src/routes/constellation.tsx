@@ -869,12 +869,14 @@ function ConstellationMap() {
                   <p className="text-xs text-white/65 mt-1">
                     Released: {selectedPoster.year || "Unknown"}
                   </p>
-                  <span
-                    className="inline-block self-start text-[10px] uppercase font-mono tracking-widest px-2 py-0.5 rounded border border-white/15 bg-white/5 text-white/70 mt-2.5"
-                    style={{ borderColor: selectedPoster.primary + "40" }}
-                  >
-                    {selectedPoster.style}
-                  </span>
+                  {selectedPoster.style && (
+                    <span
+                      className="inline-block self-start text-[10px] uppercase font-mono tracking-widest px-2 py-0.5 rounded border border-white/15 bg-white/5 text-white/70 mt-2.5"
+                      style={{ borderColor: selectedPoster.primary + "40" }}
+                    >
+                      {selectedPoster.style}
+                    </span>
+                  )}
                 </div>
               </div>
 

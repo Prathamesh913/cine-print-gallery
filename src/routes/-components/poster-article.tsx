@@ -111,8 +111,12 @@ export function PosterArticle({ poster, posters }: Props) {
                 <span className="capitalize">{poster.mediaType}</span>
               </>
             )}
-            <span className="text-white/30">•</span>
-            <span>{poster.style}</span>
+            {poster.style && (
+              <>
+                <span className="text-white/30">•</span>
+                <span>{poster.style}</span>
+              </>
+            )}
             {poster.genre.map((g) => (
               <span key={g} className="inline-flex items-center">
                 <span className="mx-1 text-white/30">/</span>

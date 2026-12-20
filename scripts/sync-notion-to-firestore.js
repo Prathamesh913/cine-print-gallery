@@ -139,7 +139,7 @@ export function parsePage(page, options = {}) {
 
   const title = textProp(props.Name) || textProp(props.Title) || "Untitled";
   const year = typeof props.Year?.number === "number" ? props.Year.number : 0;
-  const style = props.Style?.select?.name || "Minimalist";
+  const style = props.Style?.select?.name || "";
   const genre = multiSelect(props.Genre);
   const tags = multiSelect(props.Tags);
   const note = textProp(props.Note) || null;

@@ -59,7 +59,7 @@ export function toPlainPoster(id: string, raw: Record<string, unknown>): Poster 
     source: String(raw.source || "Unknown").trim(),
     sourceUrl: String(raw.sourceUrl || "").trim(),
     image: String(raw.image || raw.posterImageUrl || "").trim(),
-    style: String(raw.style || "Minimalist").trim(),
+    style: String(raw.style || "").trim(),
     genre: Array.isArray(raw.genre) ? raw.genre.map((g) => String(g).trim()) : [],
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()) : [],
     note: raw.note ? String(raw.note).trim() : undefined,
