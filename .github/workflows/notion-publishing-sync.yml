@@ -80,6 +80,7 @@ jobs:
       # Read-only credentials: NOTION_KEY can only query, and the Firestore
       # adapters are wrapped so a dry-run cannot write.
       NOTION_KEY: ${{ secrets.NOTION_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
   manual-apply:
@@ -97,6 +98,7 @@ jobs:
       confirmation: ${{ inputs.confirm_apply }}
     secrets:
       NOTION_KEY: ${{ secrets.NOTION_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
   scheduled:
@@ -116,4 +118,5 @@ jobs:
       scheduled-enabled: ${{ vars.AUTOMATION_PUBLISHING_ENABLED }}
     secrets:
       NOTION_KEY: ${{ secrets.NOTION_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}

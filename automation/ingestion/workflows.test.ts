@@ -137,11 +137,18 @@ const CALLERS = [
     scheduledGate: "AUTOMATION_INGESTION_ENABLED",
     otherScheduledGate: "AUTOMATION_PUBLISHING_ENABLED",
     maxPages: true,
-    dryRunSecrets: ["NOTION_KEY", "RAINDROP_ACCESS_TOKEN", "RAWG_API_KEY", "TMDB_API_KEY"],
+    dryRunSecrets: [
+      "NOTION_KEY",
+      "OPENCODE_API_KEY",
+      "RAINDROP_ACCESS_TOKEN",
+      "RAWG_API_KEY",
+      "TMDB_API_KEY",
+    ],
     dryRunReadsFirestore: false,
     writeSecrets: [
       "FIREBASE_SERVICE_ACCOUNT_JSON",
       "NOTION_KEY",
+      "OPENCODE_API_KEY",
       "R2_ACCESS_KEY_ID",
       "R2_ACCOUNT_ID",
       "R2_SECRET_ACCESS_KEY",
@@ -158,9 +165,9 @@ const CALLERS = [
     scheduledGate: "AUTOMATION_PUBLISHING_ENABLED",
     otherScheduledGate: "AUTOMATION_INGESTION_ENABLED",
     maxPages: false,
-    dryRunSecrets: ["FIREBASE_SERVICE_ACCOUNT_JSON", "NOTION_KEY"],
+    dryRunSecrets: ["FIREBASE_SERVICE_ACCOUNT_JSON", "NOTION_KEY", "OPENCODE_API_KEY"],
     dryRunReadsFirestore: true,
-    writeSecrets: ["FIREBASE_SERVICE_ACCOUNT_JSON", "NOTION_KEY"],
+    writeSecrets: ["FIREBASE_SERVICE_ACCOUNT_JSON", "NOTION_KEY", "OPENCODE_API_KEY"],
   },
 ];
 

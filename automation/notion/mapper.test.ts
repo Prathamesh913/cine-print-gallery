@@ -4,6 +4,7 @@ import {
   CANONICAL_POSTER_ID_PROPERTY,
   DRAFT_STATUS,
   STATUS_PROPERTY,
+  STYLE_PROPERTY,
   buildCreateProperties,
   buildUpdateProperties,
   changedFields,
@@ -68,5 +69,12 @@ describe("Notion draft mapping", () => {
       },
     });
     expect(fields).toContain(CANONICAL_POSTER_ID_PROPERTY);
+  });
+
+  it("omits Style when absent and writes select when present", () => {
+    expect(buildCreateProperties(draft())[STYLE_PROPERTY]).toBeUndefined();
+    expect(buildCreateProperties(draft({ style: "Painted" }))[STYLE_PROPERTY]).toEqual({
+      select: { name: "Painted" },
+    });
   });
 });

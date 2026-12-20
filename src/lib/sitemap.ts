@@ -19,7 +19,7 @@ export const STATIC_PATHS = [
   "/styles",
   "/submit",
   "/constellation",
-  "/trending",
+  "/latest",
 ] as const;
 
 export const SITEMAP_INDEX_FILE = "sitemap.xml";

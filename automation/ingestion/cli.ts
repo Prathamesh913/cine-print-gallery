@@ -44,6 +44,7 @@ import { TMDBEnrichmentService } from "../tmdb/service";
 import { RAWGEnrichmentService } from "../rawg/service";
 import type { CinePrintDraft } from "../shared/cineprint-draft";
 import type { EnrichedDraft } from "../tmdb/types";
+import { classifyPosterStyleViaOpenCodeGo } from "../shared/poster-styles";
 import type { ExecutionSummary, RunRecord } from "./types";
 
 type Mode = "ingest" | "publish" | "all";
@@ -315,6 +316,27 @@ async function runIngest(
     r2,
     optimizer,
     drafts,
+    classifyStyle: config.opencode
+      ? async ({ title, year, imageBuffer }) => {
+          const result = await classifyPosterStyleViaOpenCodeGo({
+            apiKey: config.opencode!.apiKey,
+            endpoint: config.opencode!.endpoint,
+            timeoutMs: config.opencode!.timeoutMs,
+            title,
+            year,
+            imageBuffer,
+          });
+          if (result.confidence < config.opencode!.minConfidence) {
+            logger.warn("ingest.style_low_confidence", {
+              title,
+              style: result.style,
+              confidence: result.confidence,
+            });
+            return null;
+          }
+          return result.style;
+        }
+      : undefined,
     logger,
     concurrency: config.concurrency,
     maxAttempts: config.maxAttempts,
@@ -350,6 +372,30 @@ async function runPublish(
       source,
       catalog: runtime.catalog,
       jobs: runtime.jobStore,
+      classifyStyle: config.opencode
+        ? async ({ title, year, imageUrl }) => {
+            const result = await classifyPosterStyleViaOpenCodeGo({
+              apiKey: config.opencode!.apiKey,
+              endpoint: config.opencode!.endpoint,
+              timeoutMs: config.opencode!.timeoutMs,
+              title,
+              year,
+              imageUrl,
+            });
+            if (result.confidence < config.opencode!.minConfidence) {
+              logger.warn("publish.style_low_confidence", {
+                title,
+                style: result.style,
+                confidence: result.confidence,
+              });
+              return null;
+            }
+            return result.style;
+          }
+        : undefined,
+      updateNotionStyle: options.apply
+        ? (pageId, style) => source.updateStyle(pageId, style)
+        : undefined,
       logger,
       batchLimit: options.limit ?? 100,
       stateSource: runtime.firestoreAvailable ? "firestore" : "memory",

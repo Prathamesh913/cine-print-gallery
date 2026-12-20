@@ -39,6 +39,8 @@ on:
     secrets:
       NOTION_KEY:
         required: false
+      OPENCODE_API_KEY:
+        required: false
       FIREBASE_SERVICE_ACCOUNT_JSON:
         required: false
 
@@ -83,6 +85,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           RUN_ID: publish-${{ github.run_id }}-${{ github.run_attempt }}
           NOTION_KEY: ${{ secrets.NOTION_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           NOTION_DATABASE_ID: ${{ vars.NOTION_DATABASE_ID }}
           # Explicit Poster Library data source. The database now also contains
           # the Poster Identities data source, so the code refuses to guess when

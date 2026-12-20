@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { type Poster } from "./posters";
 import { fetchImageDataUrl } from "./image-data-url";
 import { validateR2ImageReference } from "./r2-image-reference";
+import { tsToIso } from "./firestore-shared";
 // Public path: reads go through the CLIENT Firestore SDK. Firestore rules grant
 // public read only on published /posters/* documents, so no Admin privileges are
 // needed — keeping firebase-admin off the homepage request graph entirely.
@@ -46,6 +47,7 @@ export function toPlainPoster(id: string, raw: Record<string, unknown>): Poster 
     title.toLowerCase().trim().replace(/\s+/g, "-") ||
     "untitled";
   const r2Image = raw.r2Image === undefined ? null : validateR2ImageReference(raw.r2Image, id);
+  const createdAt = tsToIso(raw.createdAt);
 
   return {
     id,
@@ -57,7 +59,7 @@ export function toPlainPoster(id: string, raw: Record<string, unknown>): Poster 
     source: String(raw.source || "Unknown").trim(),
     sourceUrl: String(raw.sourceUrl || "").trim(),
     image: String(raw.image || raw.posterImageUrl || "").trim(),
-    style: String(raw.style || "Minimalist").trim(),
+    style: String(raw.style || "").trim(),
     genre: Array.isArray(raw.genre) ? raw.genre.map((g) => String(g).trim()) : [],
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()) : [],
     note: raw.note ? String(raw.note).trim() : undefined,
@@ -72,6 +74,7 @@ export function toPlainPoster(id: string, raw: Record<string, unknown>): Poster 
       ? raw.libraryNames.map((l) => String(l).trim())
       : undefined,
     slug,
+    ...(createdAt ? { createdAt } : {}),
     ...(r2Image?.ok ? { r2Image: r2Image.value } : r2Image ? { r2ImageInvalid: true } : {}),
   };
 }

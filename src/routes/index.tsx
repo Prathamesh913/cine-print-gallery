@@ -214,7 +214,7 @@ function Home() {
         if (!name || name.toLowerCase() === "unknown") continue;
         if (!groups.has(name)) groups.set(name, []);
         const arr = groups.get(name)!;
-        if (arr.length < 3) arr.push(poster);
+        if (arr.length < 4) arr.push(poster);
       }
     }
     return Array.from(artistCounts.entries())
@@ -233,7 +233,7 @@ function Home() {
           slug: group.slug,
           title: group.title,
           count: group.posterIds.length,
-          covers: group.posters.slice(0, 3),
+          covers: group.posters.slice(0, 4),
         })),
     [posters],
   );

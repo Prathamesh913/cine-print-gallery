@@ -11,6 +11,8 @@ interface Props {
    * on one page can pass `posters.length`.
    */
   pageSize?: number;
+  /** Optional per-poster badge overlaid at the artwork's top-left (e.g. date added). */
+  badgeForPoster?: (poster: Poster) => React.ReactNode;
 }
 
 const ROWS_PER_PAGE = 4;
@@ -21,7 +23,7 @@ const FALLBACK_COLUMNS = 5;
 // a desktop-sized first page. useLayoutEffect is not meaningful on the server.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function PosterGrid({ posters, pageSize }: Props) {
+export function PosterGrid({ posters, pageSize, badgeForPoster }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(FALLBACK_COLUMNS);
   const [pages, setPages] = useState(1);
@@ -88,7 +90,12 @@ export function PosterGrid({ posters, pageSize }: Props) {
               } as React.CSSProperties
             }
           >
-            <PosterCard poster={p} galleryPosters={posters} onContextMenu={handleContextMenu} />
+            <PosterCard
+              poster={p}
+              galleryPosters={posters}
+              onContextMenu={handleContextMenu}
+              badge={badgeForPoster?.(p)}
+            />
           </div>
         ))}
       </div>

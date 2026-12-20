@@ -12,12 +12,14 @@ interface Props {
   poster: Poster;
   galleryPosters?: Poster[];
   onContextMenu: (x: number, y: number, poster: Poster) => void;
+  /** Optional badge overlaid at the top-left of the artwork (e.g. date added). */
+  badge?: React.ReactNode;
 }
 
 // Global cache to track which image URLs have already finished loading
 const loadedImages = new Set<string>();
 
-export function PosterCard({ poster, galleryPosters, onContextMenu }: Props) {
+export function PosterCard({ poster, galleryPosters, onContextMenu, badge }: Props) {
   const [loaded, setLoaded] = useState(() => loadedImages.has(poster.image));
   const { isSaved, toggle } = useSaved();
   const lightbox = useOptionalPosterLightbox();
@@ -141,6 +143,12 @@ export function PosterCard({ poster, galleryPosters, onContextMenu }: Props) {
           </div>
         </div>
       </Link>
+
+      {badge && (
+        <div className="pointer-events-none absolute left-2 top-2 z-10 opacity-100 transition-opacity duration-200 ease-[var(--ease-out)] hoverable:sm:group-hover:opacity-100 sm:opacity-0">
+          {badge}
+        </div>
+      )}
 
       <button
         type="button"

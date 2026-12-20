@@ -42,6 +42,20 @@ export interface NotionConfig {
   timeoutMs: number;
 }
 
+import {
+  DEFAULT_STYLE_MIN_CONFIDENCE,
+  OPENCODE_GO_CHAT_URL,
+  OPENCODE_GO_STYLE_MODEL,
+} from "../shared/poster-styles";
+
+export interface OpenCodeStyleConfig {
+  apiKey: string;
+  model: typeof OPENCODE_GO_STYLE_MODEL;
+  endpoint: string;
+  timeoutMs: number;
+  minConfidence: number;
+}
+
 export interface R2Config {
   accountId: string;
   accessKeyId: string;
@@ -55,6 +69,7 @@ export interface PipelineConfig {
   tmdb: TmdbConfig;
   rawg: RawgConfig;
   notion: NotionConfig;
+  opencode: OpenCodeStyleConfig | null;
   r2: R2Config | null;
   firebaseServiceAccountJson: string | null;
   concurrency: number;
@@ -117,6 +132,14 @@ export function loadPipelineConfig(
     };
   }
 
+  const opencodeApiKey = optional(env, "OPENCODE_API_KEY");
+  const requestedStyleModel = optional(env, "OPENCODE_STYLE_MODEL");
+  if (requestedStyleModel && requestedStyleModel !== OPENCODE_GO_STYLE_MODEL) {
+    throw new ConfigError(
+      `OPENCODE_STYLE_MODEL must be "${OPENCODE_GO_STYLE_MODEL}" (other models are disallowed)`,
+    );
+  }
+
   return {
     raindrop: {
       accessToken: requireIngestionSources
@@ -150,6 +173,15 @@ export function loadPipelineConfig(
       identitiesDataSourceId: optional(env, "NOTION_POSTER_IDENTITIES_DATA_SOURCE_ID"),
       timeoutMs: positiveInt(env, "NOTION_TIMEOUT_MS", 30_000),
     },
+    opencode: opencodeApiKey
+      ? {
+          apiKey: opencodeApiKey,
+          model: OPENCODE_GO_STYLE_MODEL,
+          endpoint: optional(env, "OPENCODE_GO_CHAT_URL") ?? OPENCODE_GO_CHAT_URL,
+          timeoutMs: positiveInt(env, "OPENCODE_TIMEOUT_MS", 30_000),
+          minConfidence: DEFAULT_STYLE_MIN_CONFIDENCE,
+        }
+      : null,
     r2,
     firebaseServiceAccountJson: optional(env, "FIREBASE_SERVICE_ACCOUNT_JSON"),
     concurrency: positiveInt(env, "INGESTION_CONCURRENCY", 2),

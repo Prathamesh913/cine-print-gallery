@@ -1154,17 +1154,17 @@ export function Lightbox({
   const renderActionButtons = (variant: "desktop" | "mobile") => {
     const isDesktop = variant === "desktop";
     const desktopSurfaceCls =
-      "flex items-center justify-center gap-1.5 rounded-full border backdrop-blur-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] px-3 py-2 text-xs font-medium transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] active:scale-[0.97] whitespace-nowrap";
+      "flex cursor-pointer items-center justify-center gap-1.5 rounded-full border backdrop-blur-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] px-3 py-2 text-xs font-medium transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] active:scale-[0.97] whitespace-nowrap";
     const baseBtnCls = isDesktop
       ? `${desktopSurfaceCls} border-white/12 bg-[#0D0D0F]/84 text-[#F5F5F5] hoverable:hover:bg-[#17171B]/90 hoverable:hover:border-white/25`
-      : "inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95";
+      : "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 hoverable:hover:bg-white/10 active:scale-95";
     const iconSize = isDesktop ? 13 : 16;
 
     // Mobile: compact 4-across icon dock (Artist First prototype footer).
     // Same handlers as the desktop row below; desktop rendering is unchanged.
     if (!isDesktop) {
       const dockCellCls =
-        "flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-[11px] font-medium text-white/85 transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95";
+        "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-[11px] font-medium text-white/85 transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] active:scale-95";
       return (
         <div className="grid w-full grid-cols-4 gap-2">
           <button

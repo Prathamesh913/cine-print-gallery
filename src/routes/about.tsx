@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { fetchNotionPosters } from "@/lib/notion";
@@ -29,6 +30,22 @@ const exploreTiles = [
   { to: "/saved", label: "Saved", description: "Your pinned posters and collections." },
   { to: "/submit", label: "Submit", description: "Add a poster to the archive." },
 ] as const;
+
+const socials = [
+  { label: "GitHub", href: "https://github.com/Prathamesh913", external: true },
+  { label: "X", href: "https://x.com/Prathamesh913", external: true },
+  { label: "Email", href: "mailto:prathameshjadhav913@gmail.com", external: false },
+  { label: "Portfolio", href: "https://prathameshdesigns.framer.website/", external: true },
+] as const;
+
+const rise = (delay: number) =>
+  ({
+    animationDelay: `${delay}ms`,
+    animationFillMode: "backwards",
+  }) as React.CSSProperties;
+
+const enter =
+  "animate-in fade-in slide-in-from-bottom-2 duration-500 ease-[var(--ease-out)] motion-reduce:animate-none";
 
 function About() {
   const loaderData = Route.useLoaderData();
@@ -66,179 +83,204 @@ function About() {
 
   // Stat cells: skip any metric that would render as 0/dead against live data;
   // the lone exception is Posters, which always shows the actual number.
-  const statCells: { value: string; label: string }[] = [];
-  statCells.push({ value: String(posters.length), label: "Posters" });
+  const statCells: { value: number; label: string }[] = [];
+  statCells.push({ value: posters.length, label: "Posters" });
   if (uniqueArtistCount > 0) {
-    statCells.push({ value: String(uniqueArtistCount), label: "Artists" });
+    statCells.push({ value: uniqueArtistCount, label: "Artists" });
   }
   if (distinctStyleCount > 1) {
-    statCells.push({ value: String(distinctStyleCount), label: "Styles" });
+    statCells.push({ value: distinctStyleCount, label: "Styles" });
   }
 
-  // Deterministic decoration: first five of catalog order, lazily loaded so the
-  // strip never competes with the hero or shifts layout (fixed 2:3 boxes).
   const stripPosters = posters.slice(0, 5);
 
   return (
     <div
-      className="min-h-screen flex flex-col"
+      className="flex min-h-screen flex-col"
       style={{ backgroundColor: "#000000", color: "#F5F5F5" }}
     >
       <Header showSearch={false} />
-      <main className="page-shell flex-grow pt-10 pb-12">
-        {/* Hero */}
-        <section>
-          <h1 className="max-w-3xl font-heading text-3xl leading-tight sm:text-4xl lg:text-5xl">
-            Alternative movie posters, by independent artists.
+      <main className="flex-grow pb-16">
+        <section className="page-shell pt-12 sm:pt-16">
+          <p
+            className={`${enter} font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B6B]`}
+            style={rise(0)}
+          >
+            About CinePrint
+          </p>
+          <h1 className="mt-4 max-w-5xl font-heading text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+            <span
+              className="animate-in fade-in slide-in-from-bottom-3 block duration-500 ease-[var(--ease-out)] motion-reduce:animate-none"
+              style={rise(80)}
+            >
+              Alternative movie posters,
+            </span>
+            <span
+              className="animate-in fade-in slide-in-from-bottom-3 block duration-500 ease-[var(--ease-out)] motion-reduce:animate-none"
+              style={rise(180)}
+            >
+              by independent artists.
+            </span>
           </h1>
-          <div className="mt-6 max-w-[65ch] text-sm leading-relaxed text-white/70 sm:text-base">
-            <p>CinePrint is a gallery of alternative posters for film and television.</p>
-          </div>
+          <p
+            className={`${enter} mt-6 max-w-xl text-base leading-relaxed text-white/65`}
+            style={rise(280)}
+          >
+            CinePrint is a gallery of alternative posters for film and television.
+          </p>
         </section>
 
-        {/* Stat row */}
-        {statCells.length > 0 && (
-          <section aria-label="Archive statistics" className="mt-8">
-            <div className="flex divide-x divide-white/10">
-              {statCells.map((cell) => (
-                <div key={cell.label} className="flex flex-col justify-center px-5 first:pl-0">
-                  <p className="text-lg leading-none font-semibold tabular-nums text-[#F5F5F5]">
-                    {cell.value}
-                  </p>
-                  <p className="mt-1.5 text-xs text-white/55">{cell.label}</p>
-                </div>
+        {stripPosters.length >= 5 && (
+          <section aria-label="From the archive" className="page-shell mt-10 sm:mt-12">
+            <div className="group/mosaic grid grid-cols-5 gap-2 sm:gap-3">
+              {stripPosters.map((poster, i) => (
+                <Link
+                  key={poster.id}
+                  to="/poster/$id"
+                  params={{ id: poster.id }}
+                  preload="intent"
+                  aria-label={`${poster.title} (${poster.year}) by ${poster.artist}`}
+                  className={`block aspect-[2/3] animate-in fade-in overflow-hidden rounded-lg duration-500 ease-[var(--ease-out)] transition-all duration-300 hoverable:group-hover/mosaic:opacity-45 hoverable:hover:!opacity-100 hoverable:hover:-translate-y-1.5 hoverable:hover:shadow-2xl motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B] ${
+                    i % 2 === 1 ? "translate-y-3 sm:translate-y-5" : ""
+                  }`}
+                  style={
+                    {
+                      animationDelay: `${300 + i * 70}ms`,
+                      animationFillMode: "backwards",
+                    } as React.CSSProperties
+                  }
+                >
+                  <PosterImage
+                    poster={poster}
+                    purpose="gallery"
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </Link>
               ))}
             </div>
           </section>
         )}
 
-        {/* Archive filmstrip — lazy discovery anchor */}
-        {posters.length >= 5 && (
-          <section aria-label="From the archive" className="mt-10">
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <h2 className="font-heading text-base font-semibold text-[#F5F5F5]">From the archive</h2>
-              <Link
-                to="/"
-                preload="intent"
-                className={`inline-flex min-h-11 shrink-0 items-center text-sm text-white/55 transition-colors duration-150 ease-[var(--ease-out)] hoverable:hover:text-[#FF6B6B] ${focusRing}`}
+        <section className="page-shell mt-14 sm:mt-16">
+          <div className="grid gap-6 lg:grid-cols-[minmax(13rem,18rem)_minmax(0,1fr)]">
+            {statCells.length > 0 && (
+              <aside
+                aria-label="Archive statistics"
+                className={`${enter} overflow-hidden rounded-xl border border-white/15`}
+                style={rise(450)}
               >
-                Browse all
-              </Link>
-            </div>
-            <div className="-mx-1 scrollbar-hide overflow-x-auto px-1">
-              <ul className="flex w-max gap-3">
-                {stripPosters.map((poster) => (
-                  <li key={poster.id}>
+                <h2 className="border-b border-white/15 bg-white/[0.04] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+                  The archive
+                </h2>
+                <dl className="divide-y divide-white/10">
+                  {statCells.map((cell) => (
+                    <div key={cell.label} className="px-5 py-5">
+                      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-white/55">
+                        {cell.label}
+                      </dt>
+                      <dd className="mt-1 font-heading text-4xl font-semibold tabular-nums leading-none">
+                        {cell.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="border-t border-white/10 px-5 py-4">
+                  <Link
+                    to="/"
+                    preload="intent"
+                    className={`group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-white/65 transition-colors duration-150 ease-[var(--ease-out)] hoverable:hover:text-[#FF8585] ${focusRing}`}
+                  >
+                    Browse the full wall
+                    <ArrowUpRight
+                      size={15}
+                      className="transition-all duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6B6B] motion-reduce:transition-none"
+                    />
+                  </Link>
+                </div>
+              </aside>
+            )}
+
+            <nav
+              aria-label="Explore CinePrint"
+              className={`${enter} overflow-hidden rounded-xl border border-white/15`}
+              style={rise(550)}
+            >
+              <h2 className="border-b border-white/15 bg-white/[0.04] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+                Explore
+              </h2>
+              <ul className="divide-y divide-white/10">
+                {exploreTiles.map(({ to, label, description }) => (
+                  <li key={label}>
                     <Link
-                      to="/poster/$id"
-                      params={{ id: poster.id }}
+                      to={to}
                       preload="intent"
-                      aria-label={`${poster.title} (${poster.year})`}
-                      className={`block aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg border border-white/15 transition-colors duration-150 ease-[var(--ease-out)] hoverable:hover:border-white/30 sm:w-28 ${focusRing}`}
+                      className={`group flex min-h-[4.25rem] items-center justify-between gap-6 px-5 py-4 transition-colors duration-150 ease-[var(--ease-out)] hoverable:hover:bg-white/[0.04] ${focusRing}`}
                     >
-                      <PosterImage
-                        poster={poster}
-                        purpose="gallery"
-                        loading="lazy"
-                        decoding="async"
-                        alt=""
-                        className="h-full w-full object-cover"
+                      <span className="min-w-0">
+                        <span className="block text-lg font-medium transition-colors duration-150 group-hover:text-[#FF8585]">
+                          {label}
+                        </span>
+                        <span className="mt-0.5 block text-sm text-white/50">{description}</span>
+                      </span>
+                      <ArrowUpRight
+                        size={18}
+                        className="shrink-0 text-white/35 transition-all duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6B6B] motion-reduce:transition-none"
                       />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
-          </section>
-        )}
-
-        {/* Explore rail */}
-        <nav aria-label="Explore CinePrint" className="mt-10">
-          <h2 className="mb-3 font-heading text-base font-semibold text-[#F5F5F5]">Explore</h2>
-          <ul className="divide-y divide-white/10">
-            {exploreTiles.map(({ to, label, description }) => (
-              <li key={label}>
-                <Link
-                  to={to}
-                  preload="intent"
-                  className={`flex min-h-11 flex-col justify-center py-3 ${focusRing}`}
-                >
-                  <span className="text-sm font-medium">{label}</span>
-                  <span className="text-sm leading-relaxed text-white/55">{description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <section className="mt-10">
-          <h2 className="font-heading text-3xl text-white">Prathamesh</h2>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
-            Design engineer. I made CinePrint to collect alternative posters.
-          </p>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <li>
-              <a
-                href="https://github.com/Prathamesh913"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-white/70 underline underline-offset-4 hover:text-[#FF6B6B] ${focusRing}`}
-              >
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://x.com/Prathamesh913"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-white/70 underline underline-offset-4 hover:text-[#FF6B6B] ${focusRing}`}
-              >
-                X
-              </a>
-            </li>
-            <li>
-              <a
-                href="mailto:prathameshjadhav913@gmail.com"
-                className={`text-white/70 underline underline-offset-4 hover:text-[#FF6B6B] ${focusRing}`}
-              >
-                Email
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://prathameshdesigns.framer.website/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-white/70 underline underline-offset-4 hover:text-[#FF6B6B] ${focusRing}`}
-              >
-                Portfolio
-              </a>
-            </li>
-          </ul>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-white">Suggestions</h3>
-              <p className="mt-1 text-sm text-white/65">Feature ideas, bugs, or a poster to add.</p>
-            </div>
-            <Link
-              to="/submit"
-              preload="intent"
-              className={`inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[#FF6B6B] hover:text-[#FF8585] ${focusRing}`}
-            >
-              Submit a poster
-            </Link>
+            </nav>
           </div>
-        </section>
 
-        {/* Fine print — wording preserved verbatim */}
-        <div className="mt-12 border-t border-white/10 pt-4">
-          <p className="text-[11px] leading-relaxed text-white/40 sm:text-xs">
+          <div
+            className={`${enter} mt-6 flex flex-wrap items-center gap-x-10 gap-y-5 rounded-xl border border-white/15 px-5 py-5 sm:px-6`}
+            style={rise(650)}
+          >
+            <div className="min-w-0">
+              <h2 className="font-heading text-lg font-medium">
+                Prathamesh{" "}
+                <span className="ml-1 text-sm font-normal text-white/55">
+                  Design engineer. I made CinePrint to collect alternative posters.
+                </span>
+              </h2>
+              <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                {socials.map(({ label, href, external }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className={`text-white/70 underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-[#FF6B6B] hover:decoration-[#FF6B6B] ${focusRing}`}
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="ml-auto flex items-center gap-4">
+              <p className="hidden text-sm text-white/55 lg:inline">
+                Feature ideas, bugs, or a poster to add.
+              </p>
+              <Link
+                to="/submit"
+                preload="intent"
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition-all duration-150 ease-[var(--ease-out)] hoverable:hover:bg-[#FF8585] active:scale-[0.97] ${focusRing}`}
+              >
+                Submit a poster
+              </Link>
+            </div>
+          </div>
+
+          <p className="mt-10 max-w-2xl text-[11px] leading-relaxed text-white/40 sm:text-xs">
             CinePrint is a non-commercial fan project. All poster art belongs to the respective
             artists/studios. If you are an artist and want your work removed, please contact me and
             it will be taken down immediately.
           </p>
-        </div>
+        </section>
       </main>
       <Footer />
     </div>

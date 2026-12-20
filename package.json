@@ -29,6 +29,8 @@
     "automation:all:dry": "tsx automation/ingestion/cli.ts --mode all",
     "sync:notion": "node scripts/sync-notion-to-firestore.js",
     "sync:notion:dry": "node scripts/sync-notion-to-firestore.js --dry-run",
+    "styles:classify:dry": "tsx scripts/classify-poster-styles.ts",
+    "styles:classify": "tsx scripts/classify-poster-styles.ts --apply",
     "optimize:images:dry": "tsx automation/optimize-images.ts --dry-run",
     "optimize:images": "tsx automation/optimize-images.ts",
     "migration:dry-run": "tsx automation/migration/cli.ts dry-run",

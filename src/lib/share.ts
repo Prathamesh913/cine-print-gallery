@@ -6,7 +6,7 @@ import { SITE_ORIGIN } from "./seo";
  * and every surface points back to a canonical CinePrint URL.
  */
 
-export type ShareMedium = "poster" | "ticket" | "collection" | "trending";
+export type ShareMedium = "poster" | "ticket" | "collection" | "latest" | "trending";
 
 export function buildPosterShareUrl(posterId: string, medium: ShareMedium = "poster"): string {
   return `${SITE_ORIGIN}/poster/${posterId}?utm_source=share&utm_medium=${medium}&utm_campaign=poster`;
@@ -19,9 +19,15 @@ export function buildCollectionShareUrl(
   return `${SITE_ORIGIN}/c/${collectionId}?utm_source=share&utm_medium=${medium}&utm_campaign=collection`;
 }
 
-export function buildTrendingShareUrl(): string {
-  return `${SITE_ORIGIN}/trending?utm_source=share&utm_medium=trending&utm_campaign=trending`;
+export function buildLatestShareUrl(): string {
+  return `${SITE_ORIGIN}/latest?utm_source=share&utm_medium=latest&utm_campaign=latest`;
 }
+
+// Trending page is temporarily disabled (not enough data yet); restore alongside
+// the commented-out route in src/routes/-trending.tsx.
+// export function buildTrendingShareUrl(): string {
+//   return `${SITE_ORIGIN}/trending?utm_source=share&utm_medium=trending&utm_campaign=trending`;
+// }
 
 export function posterShareText(title: string, artist: string): string {
   const by = artist && artist.toLowerCase() !== "unknown" ? ` by ${artist}` : "";

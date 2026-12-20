@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutGrid } from "lucide-react";
-import { FolderCardBody } from "@/components/FolderCard";
+import { FolderCardBody, folderCardLinkClass } from "@/components/FolderCard";
 import { EmptyState } from "@/components/states";
 import { filterTaxonomy, type TaxonomyEntry } from "@/lib/taxonomy";
 import type { Poster } from "@/lib/posters";
-
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]";
 
 export interface TaxonomyDirectoryEntry {
   slug: string;
@@ -36,7 +34,7 @@ function CardBody({ entry }: { entry: TaxonomyEntry<Poster> }) {
     <FolderCardBody
       name={entry.name}
       count={entry.posterIds.length}
-      covers={entry.posters.slice(0, 3)}
+      covers={entry.posters.slice(0, 4)}
       frontAlt={`${entry.representative.title} (${entry.representative.year}) by ${entry.representative.artist}`}
     />
   );
@@ -117,7 +115,7 @@ export function TaxonomyDirectory({
           <p className="mt-6 text-sm text-white/55">
             {visible.length} {visible.length === 1 ? "category" : "categories"}
           </p>
-          <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
             {visible.map((entry) => (
               <li key={entry.slug}>
                 {basePath === "/genre" ? (
@@ -126,7 +124,7 @@ export function TaxonomyDirectory({
                     params={{ slug: entry.slug }}
                     preload="intent"
                     aria-label={`${entry.name}, ${entry.posterIds.length} poster${entry.posterIds.length === 1 ? "" : "s"}`}
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/12 bg-white/[0.06] transition-[transform,border-color,background-color] duration-[160ms] ease-[var(--ease-out)] hover:border-white/20 hover:bg-white/[0.08] hoverable:hover:-translate-y-[1px] active:scale-[0.98] ${focusRing}`}
+                    className={folderCardLinkClass}
                   >
                     <CardBody entry={entry} />
                   </Link>
@@ -136,7 +134,7 @@ export function TaxonomyDirectory({
                     params={{ slug: entry.slug }}
                     preload="intent"
                     aria-label={`${entry.name}, ${entry.posterIds.length} poster${entry.posterIds.length === 1 ? "" : "s"}`}
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/12 bg-white/[0.06] transition-[transform,border-color,background-color] duration-[160ms] ease-[var(--ease-out)] hover:border-white/20 hover:bg-white/[0.08] hoverable:hover:-translate-y-[1px] active:scale-[0.98] ${focusRing}`}
+                    className={folderCardLinkClass}
                   >
                     <CardBody entry={entry} />
                   </Link>
