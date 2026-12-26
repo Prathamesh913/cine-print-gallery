@@ -9,6 +9,7 @@ import { TabToggle } from "@/components/TabToggle";
 import { CollectionCard } from "@/components/CollectionCard";
 import { CreateCollectionModal } from "@/components/CreateCollectionModal";
 import { CollectionCardSkeleton, EmptyState } from "@/components/states";
+import { EmptyStateSpotlight } from "@/components/EmptyStateSpotlight";
 import { type Poster } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
 import { useSaved } from "@/lib/saved";
@@ -105,21 +106,29 @@ function SavedPage() {
             ) : (
               <>
                 {posters.length === 0 ? (
-                  <div className="flex min-h-[50vh] items-center justify-center">
-                    <EmptyState
-                      icon={Heart}
-                      title="Nothing pinned yet"
-                      body={
-                        user
-                          ? "Tap the heart on any poster to pin it here."
-                          : "Pins are saved on this device — sign in to sync them everywhere."
-                      }
-                    >
-                      <Link to="/" preload="intent" className={primaryPill}>
-                        Browse Posters
+                  <EmptyStateSpotlight
+                    icon={Heart}
+                    title={user ? "No pins yet." : "Pins stay on this device."}
+                    body={
+                      user
+                        ? "Tap the heart on any poster to pin it here. Your pins sync to your account."
+                        : "Pins are saved on this device — sign in to sync them everywhere."
+                    }
+                  >
+                    <Link to="/" preload="intent" className={primaryPill}>
+                      Browse Posters
+                    </Link>
+                    {!user && (
+                      <Link
+                        to="/login"
+                        search={{ redirect: "/saved" }}
+                        preload="intent"
+                        className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-5 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 hoverable:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+                      >
+                        Sign in
                       </Link>
-                    </EmptyState>
-                  </div>
+                    )}
+                  </EmptyStateSpotlight>
                 ) : (
                   <GalleryErrorBoundary>
                     <PosterGrid posters={posters} />
