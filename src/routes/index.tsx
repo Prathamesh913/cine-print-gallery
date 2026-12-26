@@ -6,6 +6,7 @@ import { FilterBar } from "@/components/FilterBar";
 import { PosterGrid } from "@/components/PosterGrid";
 import { GalleryErrorBoundary } from "@/components/GalleryErrorBoundary";
 import { EmptyState } from "@/components/states";
+import { EmptyStateSpotlight } from "@/components/EmptyStateSpotlight";
 import { Footer } from "@/components/Footer";
 import { type Poster, type PosterStyle, type PosterGenre } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
@@ -339,34 +340,39 @@ function Home() {
       >
         <p className="sr-only">CinePrint — Curated Alternative Movie & TV Posters Gallery</p>
         {filtered.length === 0 ? (
-          <div className="flex w-full min-h-[50vh] items-center justify-center py-12">
-            <EmptyState icon={SearchX} title="No matches">
-              <p className="w-full max-w-md text-sm leading-relaxed text-white/65">
-                {query ? `Nothing matches “${query}”.` : "Nothing matches those filters."}
-              </p>
-              {query && (
-                <button
-                  onClick={() => setQuery("")}
-                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-5 py-2 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 hoverable:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
-                >
-                  Clear Search
-                </button>
-              )}
-              {(style !== "All" || genre !== "All" || decade !== "All" || artist !== "All") && (
-                <button
-                  onClick={() => {
-                    setStyle("All");
-                    setGenre("All");
-                    setDecade("All");
-                    setArtist("All");
-                  }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 py-2 text-sm font-medium text-[#121212] transition-[transform,background-color] duration-150 hoverable:hover:bg-[#FF8585] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
-                >
-                  Reset Filters
-                </button>
-              )}
-            </EmptyState>
-          </div>
+          <EmptyStateSpotlight
+            icon={SearchX}
+            title={query ? "No poster matches this search." : "No posters match these filters."}
+            body={
+              query
+                ? `“${query}” didn’t turn up anything. Try a different title, artist, or tag${style !== "All" || genre !== "All" || decade !== "All" || artist !== "All" ? ", or loosen the filters" : ""}.`
+                : "Try broadening your filters to see more of the gallery."
+            }
+          >
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/5 px-5 text-sm font-medium text-[#F5F5F5] transition-[transform,background-color,border-color] duration-150 hoverable:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+              >
+                Clear search
+              </button>
+            )}
+            {(style !== "All" || genre !== "All" || decade !== "All" || artist !== "All") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStyle("All");
+                  setGenre("All");
+                  setDecade("All");
+                  setArtist("All");
+                }}
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 text-sm font-medium text-[#121212] transition-[transform,background-color] duration-150 hoverable:hover:bg-[#FF8585] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]"
+              >
+                Reset filters
+              </button>
+            )}
+          </EmptyStateSpotlight>
         ) : (
           <GalleryErrorBoundary>
             <PosterGrid posters={filtered} />
