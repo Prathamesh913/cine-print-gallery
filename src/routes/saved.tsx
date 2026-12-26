@@ -10,6 +10,7 @@ import { CollectionCard } from "@/components/CollectionCard";
 import { CreateCollectionModal } from "@/components/CreateCollectionModal";
 import { CollectionCardSkeleton, EmptyState } from "@/components/states";
 import { EmptyStateSpotlight } from "@/components/EmptyStateSpotlight";
+import { EmptyStateFrame } from "@/components/EmptyStateFrame";
 import { type Poster } from "@/lib/posters";
 import { fetchNotionPosters } from "@/lib/notion";
 import { useSaved } from "@/lib/saved";
@@ -183,13 +184,35 @@ function SavedPage() {
                         ))}
                       </div>
                     ) : collections.length === 0 ? (
-                      <div className="flex min-h-[30vh] items-center justify-center">
-                        <EmptyState
-                          icon={FolderPlus}
-                          title="No collections yet"
-                          body='Group posters however you like — try "Horror", "Korean Cinema", or "Color Inspiration".'
-                        />
-                      </div>
+                      <EmptyStateFrame
+                        icon={FolderPlus}
+                        title={user ? "No collections yet." : "Sign in to create collections"}
+                        body={
+                          user
+                            ? 'Group posters however you like — try "Horror", "Korean Cinema", or "Color Inspiration".'
+                            : "Save posters into collections like “Horror”, “Minimal Typography”, or “Posters I’d Hang”."
+                        }
+                      >
+                        {!user && (
+                          <Link
+                            to="/login"
+                            search={{ redirect: "/saved" }}
+                            preload="intent"
+                            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
+                          >
+                            Sign in
+                          </Link>
+                        )}
+                        {user && (
+                          <button
+                            type="button"
+                            onClick={() => setCreateOpen(true)}
+                            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
+                          >
+                            New collection
+                          </button>
+                        )}
+                      </EmptyStateFrame>
                     ) : (
                       <div className="flex flex-wrap gap-4">
                         {collections.map((col) => {
