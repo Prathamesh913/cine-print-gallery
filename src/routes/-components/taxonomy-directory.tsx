@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutGrid } from "lucide-react";
 import { FolderCardBody, folderCardLinkClass } from "@/components/FolderCard";
@@ -22,6 +23,13 @@ interface Props {
   emptyBody: string;
   entries: TaxonomyEntry<Poster>[];
   basePath: "/genre" | "/style";
+  /** Optional override for the empty-catalogue state. Defaults to EmptyState. */
+  emptyStateComponent?: React.ComponentType<{
+    icon?: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    title: string;
+    body?: string;
+    children?: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  }>;
 }
 
 /**
@@ -49,6 +57,7 @@ export function TaxonomyDirectory({
   emptyBody,
   entries,
   basePath,
+  emptyStateComponent,
 }: Props) {
   const [query, setQuery] = useState("");
   const visible = useMemo(() => filterTaxonomy(entries, query), [entries, query]);
@@ -76,10 +85,7 @@ export function TaxonomyDirectory({
 
       {entries.length > 0 && (
         <div className="mt-6">
-          <label
-            htmlFor="taxonomy-search"
-            className="mb-1.5 block text-sm text-white/70"
-          >
+          <label htmlFor="taxonomy-search" className="mb-1.5 block text-sm text-white/70">
             {searchLabel}
           </label>
           <input
@@ -96,15 +102,24 @@ export function TaxonomyDirectory({
 
       {entries.length === 0 ? (
         <div className="mt-10">
-          <EmptyState icon={LayoutGrid} title={emptyTitle} body={emptyBody}>
-            <Link
-              to="/"
-              preload="intent"
-              className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
-            >
-              Browse the gallery
-            </Link>
-          </EmptyState>
+          {emptyStateComponent ? (
+            <div className="flex min-h-[30vh] items-center justify-center">
+              {(() => {
+                const Comp = emptyStateComponent;
+                return <Comp icon={LayoutGrid} title={emptyTitle} body={emptyBody} />;
+              })()}
+            </div>
+          ) : (
+            <EmptyState icon={LayoutGrid} title={emptyTitle} body={emptyBody}>
+              <Link
+                to="/"
+                preload="intent"
+                className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
+              >
+                Browse the gallery
+              </Link>
+            </EmptyState>
+          )}
         </div>
       ) : visible.length === 0 ? (
         <p className="mt-10 text-sm text-white/60" role="status">

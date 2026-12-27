@@ -8,10 +8,10 @@ import { breadcrumbEntity, webpageEntity, withJsonLd } from "@/lib/structured-da
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { TaxonomyDirectory } from "./-components/taxonomy-directory";
+import { EmptyStateFrame } from "@/components/EmptyStateFrame";
 
 const TITLE = "Movie Genres — CinePrint Gallery";
-const DESCRIPTION =
-  "Posters grouped by genre.";
+const DESCRIPTION = "Posters grouped by genre.";
 
 export const Route = createFileRoute("/genres")({
   loader: async () => {
@@ -22,9 +22,7 @@ export const Route = createFileRoute("/genres")({
   },
   head: ({ loaderData }) => {
     const entries = eligibleTaxonomy(loaderData?.posters ?? [], GENRE_DIMENSION);
-    const image = entries[0]
-      ? getPosterSeoImageUrl(entries[0].representative)
-      : SITE_DEFAULT_IMAGE;
+    const image = entries[0] ? getPosterSeoImageUrl(entries[0].representative) : SITE_DEFAULT_IMAGE;
     return withJsonLd(
       pageHead({ path: "/genres", title: TITLE, description: DESCRIPTION, image }),
       [
@@ -58,6 +56,7 @@ function GenresPage() {
           emptyBody="The archive doesn't have any genre collections to show right now."
           entries={entries}
           basePath="/genre"
+          emptyStateComponent={EmptyStateFrame}
         />
       </main>
       <Footer />
