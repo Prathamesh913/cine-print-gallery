@@ -45,6 +45,7 @@ import {
 } from "@/lib/poster-images";
 import { posterDownloadHref } from "@/lib/download-image";
 import { buildPosterAmbientBackground } from "@/lib/collection-hero";
+import { classifyDrawerBrowser } from "@/lib/drawer-browser";
 import {
   INITIAL_IMAGE_LOAD_STATE,
   imageStatusForKey,
@@ -452,6 +453,20 @@ export function Lightbox({
   const peekTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
   const { env: drawerEnv, resyncDrawerGeometry } = useDrawerEnvironment();
+  const drawerBrowser = useMemo(
+    () => (drawerEnv ? classifyDrawerBrowser(drawerEnv) : null),
+    [drawerEnv],
+  );
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!drawerBrowser) return;
+    root.dataset.drawerBrowser = drawerBrowser.kind;
+    root.dataset.drawerDisplay = drawerBrowser.display;
+    return () => {
+      delete root.dataset.drawerBrowser;
+      delete root.dataset.drawerDisplay;
+    };
+  }, [drawerBrowser]);
   const peekBottomRadius =
     drawerEnv && canRenderUnderToolbar(drawerEnv) && drawerEnv.device.radius !== null
       ? Math.max(0, drawerEnv.device.radius - 8)
