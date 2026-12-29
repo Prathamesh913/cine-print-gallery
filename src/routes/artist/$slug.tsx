@@ -2,8 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Clapperboard } from "lucide-react";
 import { Header } from "@/components/Header";
-import { PosterGrid } from "@/components/PosterGrid";
-import { GalleryErrorBoundary } from "@/components/GalleryErrorBoundary";
 import { Footer } from "@/components/Footer";
 import { EmptyState } from "@/components/states";
 import { type Poster, slugifyArtist } from "@/lib/posters";
@@ -95,20 +93,12 @@ function ArtistPage() {
     >
       <Header showSearch={false} onFeelingLucky={handleFeelingLucky} />
 
-      <main className="flex-grow flex flex-col">
+      <div className="flex-grow flex flex-col">
         <div className="page-shell w-full pt-10">
           <ArtistBreadcrumb slug={slug} name={artistName} />
         </div>
-        <ArtistHero
-          slug={slug}
-          artistName={artistName}
-          artistUrl={artistUrl}
-          posters={artistPosters}
-        />
-
-        {/* Poster Grid */}
-        <div className="page-shell flex-grow pb-16">
-          {artistPosters.length === 0 ? (
+        {artistPosters.length === 0 ? (
+          <main className="page-shell flex-grow pb-16 pt-10">
             <EmptyState
               icon={Clapperboard}
               title="No Posters Found"
@@ -118,13 +108,16 @@ function ArtistPage() {
                 Browse the Archive
               </Link>
             </EmptyState>
-          ) : (
-            <GalleryErrorBoundary>
-              <PosterGrid posters={artistPosters} />
-            </GalleryErrorBoundary>
-          )}
-        </div>
-      </main>
+          </main>
+        ) : (
+          <ArtistHero
+            slug={slug}
+            artistName={artistName}
+            artistUrl={artistUrl}
+            posters={artistPosters}
+          />
+        )}
+      </div>
 
       <Footer />
     </div>
