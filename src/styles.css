@@ -29,6 +29,23 @@
     overscroll-behavior: none;
     background-color: #000000;
   }
+
+  /* Non-Safari iOS browsers (Chrome, Firefox, Edge, Opera, DuckDuckGo) keep the
+     drawer anchored at 100dvh above their bottom navigation, but their lightbox
+     shell must extend to 100lvh so the underlying page cannot bleed through the
+     strip below the peek or behind the translucent browser bar. Safari keeps
+     its under-toolbar screen-aligned shell untouched. */
+  html[data-drawer-browser="other"].lightbox-open body,
+  html[data-drawer-browser="other"].lightbox-open .lightbox-root,
+  html[data-drawer-browser="other"] .rd-drawer-layer:not(.rd-screen-aligned) {
+    height: 100lvh;
+  }
+  html[data-drawer-browser="other"].lightbox-open body {
+    min-height: 100lvh;
+  }
+  html[data-drawer-browser="other"].lightbox-open .lightbox-root {
+    max-height: 100lvh;
+  }
 }
 
 /* Keep the 2-column action grid padded inside the sheet even in Bottom

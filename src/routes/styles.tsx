@@ -8,10 +8,10 @@ import { breadcrumbEntity, webpageEntity, withJsonLd } from "@/lib/structured-da
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { TaxonomyDirectory } from "./-components/taxonomy-directory";
+import { EmptyStateFrame } from "@/components/EmptyStateFrame";
 
 const TITLE = "Poster Styles — CinePrint Gallery";
-const DESCRIPTION =
-  "Posters grouped by visual style.";
+const DESCRIPTION = "Posters grouped by visual style.";
 
 export const Route = createFileRoute("/styles")({
   loader: async () => {
@@ -20,9 +20,7 @@ export const Route = createFileRoute("/styles")({
   },
   head: ({ loaderData }) => {
     const entries = eligibleTaxonomy(loaderData?.posters ?? [], STYLE_DIMENSION);
-    const image = entries[0]
-      ? getPosterSeoImageUrl(entries[0].representative)
-      : SITE_DEFAULT_IMAGE;
+    const image = entries[0] ? getPosterSeoImageUrl(entries[0].representative) : SITE_DEFAULT_IMAGE;
     return withJsonLd(
       pageHead({ path: "/styles", title: TITLE, description: DESCRIPTION, image }),
       [
@@ -56,6 +54,7 @@ function StylesPage() {
           emptyBody="The archive doesn't have any style collections to show right now."
           entries={entries}
           basePath="/style"
+          emptyStateComponent={EmptyStateFrame}
         />
       </main>
       <Footer />

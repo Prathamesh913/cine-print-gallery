@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, ArrowLeft, Share2 } from "lucide-react";
+import { EmptyStateFrame } from "@/components/EmptyStateFrame";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PosterGrid } from "@/components/PosterGrid";
@@ -82,16 +83,18 @@ function LatestPage() {
         </div>
 
         {posters.length === 0 ? (
-          <div className="mt-12 flex min-h-[30vh] flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center">
-            <Clock size={28} className="text-[#FF6B6B]" />
-            <h2 className="text-lg font-semibold">No posters have been added yet.</h2>
+          <EmptyStateFrame
+            icon={Clock}
+            title="No posters have been added yet."
+            body="The gallery is still empty. Check back soon."
+          >
             <Link
               to="/"
               className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
             >
               Browse the gallery
             </Link>
-          </div>
+          </EmptyStateFrame>
         ) : (
           <div className="mt-8">
             <PosterGrid

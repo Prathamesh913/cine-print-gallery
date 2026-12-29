@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import { FolderCardBody, folderCardLinkClass } from "@/components/FolderCard";
 import { EmptyState } from "@/components/states";
+import { EmptyStateFrame } from "@/components/EmptyStateFrame";
 import { filterArtists, type ArtistEntry } from "@/lib/artists";
 import type { Poster } from "@/lib/posters";
 
@@ -44,10 +45,7 @@ export function ArtistsDirectory({ entries }: Props) {
 
       {entries.length > 0 && (
         <div className="mt-6">
-          <label
-            htmlFor="artist-search"
-            className="mb-1.5 block text-sm text-white/70"
-          >
+          <label htmlFor="artist-search" className="mb-1.5 block text-sm text-white/70">
             Search artists
           </label>
           <input
@@ -63,21 +61,19 @@ export function ArtistsDirectory({ entries }: Props) {
       )}
 
       {entries.length === 0 ? (
-        <div className="mt-10">
-          <EmptyState
-            icon={Users}
-            title="No artists yet"
-            body="The archive doesn't have any artist profiles to show right now."
+        <EmptyStateFrame
+          icon={Users}
+          title="No artists yet."
+          body="The archive doesn't have any artist profiles to show right now."
+        >
+          <Link
+            to="/"
+            preload="intent"
+            className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
           >
-            <Link
-              to="/"
-              preload="intent"
-              className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#FF6B6B] px-5 text-sm font-semibold text-[#121212] transition hover:bg-[#FF8585]"
-            >
-              Browse the gallery
-            </Link>
-          </EmptyState>
-        </div>
+            Browse the gallery
+          </Link>
+        </EmptyStateFrame>
       ) : visible.length === 0 ? (
         <p className="mt-10 text-sm text-white/60" role="status">
           No artists match &ldquo;{query.trim()}&rdquo; yet — try another name.
