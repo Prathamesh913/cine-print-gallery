@@ -37,6 +37,7 @@ import {
   openShareTarget,
 } from "@/lib/share";
 import { useAuth } from "@/lib/auth";
+import { trackEvent } from "@/lib/events";
 import { useCollections } from "@/hooks/use-collections";
 import { toast } from "sonner";
 import {
@@ -167,6 +168,7 @@ function CollectionPage() {
     const url = buildCollectionShareUrl(collection.id, "collection");
     const ok = await copyLink(url);
     if (ok) {
+      trackEvent("share", { medium: "link_copy", surface: "collection" });
       setCopied(true);
       toast.success("Link copied — share it anywhere!");
       setTimeout(() => setCopied(false), 2000);
@@ -178,6 +180,7 @@ function CollectionPage() {
   const handleNativeShare = async () => {
     if (!collection) return;
     const url = buildCollectionShareUrl(collection.id, "collection");
+    trackEvent("share", { medium: "native", surface: "collection" });
     const ok = await nativeShare({
       title: `${collection.name} — CinePrint`,
       text: collectionShareText(collection.name, collection.posterIds.length),

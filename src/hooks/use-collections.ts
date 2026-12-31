@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
+import { trackEvent } from "@/lib/events";
 import { getAuthToken } from "@/lib/auth-token";
 import { readStateIdle } from "@/lib/read-state";
 import { COLLECTIONS_LOAD_ERROR, collectionsReducer } from "@/lib/collections-read-state";
@@ -79,6 +80,7 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
       description?: string;
       visibility?: CollectionVisibility;
       posterId?: string | null;
+      posterIds?: string[];
     }) => {
       if (!user) {
         toast.error("Sign in to create a collection");
@@ -98,6 +100,7 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
             description: input.description,
             visibility: input.visibility,
             posterId: input.posterId,
+            posterIds: input.posterIds,
           },
         });
         if (!res.ok) {
@@ -105,6 +108,10 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
           return null;
         }
         const col = res.data;
+        trackEvent("create_collection", {
+          seeded_pins: col.posterIds.length,
+          visibility: col.visibility,
+        });
         dispatch({
           type: "SET",
           data: [col, ...(state.data ?? []).filter((c) => c.id !== col.id)],
@@ -198,6 +205,7 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
           toast.error(res.error.message);
           return null;
         }
+        trackEvent("add_to_collection", { total_posters: res.data.posterIds.length });
         dispatch({
           type: "SET",
           data: (state.data ?? []).map((c) => (c.id === collectionId ? res.data : c)),
@@ -256,6 +264,7 @@ export function useCollections({ enabled = true }: { enabled?: boolean } = {}) {
           toast.error(res.error.message);
           return null;
         }
+        trackEvent("remix_collection", { total_posters: res.data.posterIds.length });
         dispatch({
           type: "SET",
           data: [res.data, ...(state.data ?? []).filter((c) => c.id !== res.data.id)],

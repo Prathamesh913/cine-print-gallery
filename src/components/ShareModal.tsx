@@ -34,6 +34,7 @@ import {
   openShareTarget,
 } from "@/lib/share";
 import { toast } from "sonner";
+import { trackEvent } from "@/lib/events";
 import { useCornerSmoothing } from "@/lib/smoothing";
 import { play } from "cuelume";
 
@@ -320,8 +321,11 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
 
   if (!poster) return null;
 
+  const recordShare = (medium: string) => trackEvent("share", { medium, surface: "poster" });
+
   const handleDownload = () => {
     if (!imageUrl) return;
+    recordShare("ticket_download");
     const a = document.createElement("a");
     a.href = imageUrl;
     a.download = `${poster.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${style}-ticket.png`;
@@ -390,6 +394,7 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
 
   const handleShare = async () => {
     if (!blob) return;
+    recordShare("ticket");
     setSharing(true);
     try {
       const shareUrl = buildPosterShareUrl(poster.id, "ticket");
@@ -424,6 +429,7 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
   const handleCopyShareLink = async () => {
     const ok = await copyLink(shareUrl);
     if (ok) {
+      recordShare("link_copy");
       setCopiedLink(true);
       toast.success("Link copied — share it anywhere!");
       setTimeout(() => setCopiedLink(false), 2000);
@@ -433,6 +439,7 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
   };
 
   const handleNativeShareLink = async () => {
+    recordShare("native");
     const ok = await nativeShare({
       title: poster ? `${poster.title} — CinePrint` : "CinePrint",
       text: shareText,
@@ -499,28 +506,40 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
               </button>
             )}
             <button
-              onClick={() => openShareTarget(xShareUrl(shareUrl, shareText))}
+              onClick={() => {
+                recordShare("x");
+                openShareTarget(xShareUrl(shareUrl, shareText));
+              }}
               className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
               aria-label="Share on X"
             >
               𝕏 Post
             </button>
             <button
-              onClick={() => openShareTarget(redditShareUrl(shareUrl, shareText))}
+              onClick={() => {
+                recordShare("reddit");
+                openShareTarget(redditShareUrl(shareUrl, shareText));
+              }}
               className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
               aria-label="Share on Reddit"
             >
               Reddit
             </button>
             <button
-              onClick={() => openShareTarget(whatsappShareUrl(shareUrl, shareText))}
+              onClick={() => {
+                recordShare("whatsapp");
+                openShareTarget(whatsappShareUrl(shareUrl, shareText));
+              }}
               className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
               aria-label="Share on WhatsApp"
             >
               WhatsApp
             </button>
             <button
-              onClick={() => openShareTarget(facebookShareUrl(shareUrl))}
+              onClick={() => {
+                recordShare("facebook");
+                openShareTarget(facebookShareUrl(shareUrl));
+              }}
               className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-medium text-white transition hover:bg-white/10 active:scale-95"
               aria-label="Share on Facebook"
             >
@@ -528,7 +547,10 @@ export function ShareModal({ poster, onClose, lockDocumentScroll = true }: Props
             </button>
             {seoImage && (
               <button
-                onClick={() => openShareTarget(pinterestShareUrl(shareUrl, seoImage, shareText))}
+                onClick={() => {
+                  recordShare("pinterest");
+                  openShareTarget(pinterestShareUrl(shareUrl, seoImage, shareText));
+                }}
                 className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-[#E60023]/40 bg-[#E60023]/15 px-3 text-[11px] font-medium text-white transition hover:bg-[#E60023]/25 active:scale-95"
                 aria-label="Save to Pinterest"
               >
