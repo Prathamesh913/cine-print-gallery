@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { User, Auth } from "firebase/auth";
 import { toast } from "sonner";
 import { initializeAuthSession } from "./auth-initialization";
+import { trackEvent } from "./events";
 
 export type SignInResult =
-  | { ok: true }
-  | { ok: false; code: string; message: string; redirecting?: boolean };
+  { ok: true } | { ok: false; code: string; message: string; redirecting?: boolean };
 
 interface AuthContextValue {
   user: User | null;
@@ -208,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         await cachedSignInWithPopup!(firebaseAuth, provider);
+        trackEvent("login", { method: "google" });
         setSigningIn(false);
         return { ok: true };
       } catch (err: unknown) {
