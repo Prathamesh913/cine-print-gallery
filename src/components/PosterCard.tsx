@@ -160,7 +160,7 @@ export function PosterCard({ poster, galleryPosters, onContextMenu, badge }: Pro
           }
         }}
         aria-label={saved ? "Unpin poster" : "Pin poster"}
-        className="absolute right-0 top-0 grid h-11 w-11 cursor-pointer place-items-center opacity-0 backdrop-blur-sm transition-opacity duration-200 ease-[var(--ease-out)] hoverable:group-hover:opacity-100 sm:opacity-0"
+        className="poster-pin-button absolute right-0 top-0 grid h-11 w-11 cursor-pointer place-items-center opacity-0 backdrop-blur-sm transition-opacity duration-200 ease-[var(--ease-out)] hoverable:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B] sm:opacity-0"
         style={saved ? { opacity: 1 } : undefined}
       >
         <span className="grid h-8 w-8 place-items-center rounded-full bg-black/50">
