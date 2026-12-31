@@ -17,6 +17,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { bind } from "cuelume";
 import { AuthProvider } from "@/lib/auth";
+import { trackVisit } from "@/lib/events";
+import { CollectionStarterPrompt } from "@/components/CollectionStarterPrompt";
 import { PosterLightboxProvider } from "@/lib/poster-lightbox";
 
 function NotFoundComponent() {
@@ -89,8 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "CinePrint — Alternative Movie & TV Posters Gallery" },
       {
         property: "og:description",
-        content:
-          "Curated gallery of custom alternative movie posters and minimalist film art.",
+        content: "Curated gallery of custom alternative movie posters and minimalist film art.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -142,6 +143,7 @@ function RootComponent() {
 
   useEffect(() => {
     bind();
+    trackVisit();
   }, []);
 
   return (
@@ -150,6 +152,7 @@ function RootComponent() {
         <PosterLightboxProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
+          <CollectionStarterPrompt />
         </PosterLightboxProvider>
       </AuthProvider>
       <Toaster />
