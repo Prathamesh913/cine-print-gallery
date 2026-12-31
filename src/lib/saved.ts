@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { useAuth } from "./auth";
+import { trackEvent } from "./events";
 import { getAuthToken } from "./auth-token";
 import { getUserLikedIds, toggleUserLike, mergeLikedPosters } from "./user-likes";
 import {
@@ -229,6 +230,10 @@ export function useSaved() {
 
       // Optimistic update; server sync is serialized/coalesced below.
       setSnapshot(loadSuccess(snapshot, next));
+      trackEvent(wasSaved ? "unpin" : "pin", {
+        total_pinned: next.length,
+        authenticated: Boolean(user),
+      });
 
       if (user) {
         getAuthToken(user)

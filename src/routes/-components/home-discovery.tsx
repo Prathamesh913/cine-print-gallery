@@ -5,6 +5,7 @@ import { PosterImage } from "@/components/PosterImage";
 import { FolderCardBody, folderCardLinkClass } from "@/components/FolderCard";
 import { getPosterImageUrl } from "@/lib/poster-images";
 import { useOptionalPosterLightbox } from "@/lib/poster-lightbox";
+import { trackEvent } from "@/lib/events";
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B6B]";
 
 interface DailySpotlightProps {
@@ -145,6 +146,7 @@ export function DailySpotlight({
   const filmTitle = activePoster.title ?? "Cinema";
   const filmYear = activePoster.year;
   const choose = (index: number) => {
+    trackEvent("daily_cut_click", { action: "stack" });
     setActivePosterIdx(index);
     setResetKey((key) => key + 1);
   };
@@ -238,6 +240,7 @@ export function DailySpotlight({
                       !e.altKey
                     ) {
                       e.preventDefault();
+                      trackEvent("daily_cut_click", { action: "open" });
                       lightbox.openPoster(poster, filmPosters, {
                         sourceRect: e.currentTarget.getBoundingClientRect(),
                       });
@@ -293,6 +296,7 @@ export function DailySpotlight({
           href="#gallery"
           onClick={(event) => {
             event.preventDefault();
+            trackEvent("daily_cut_click", { action: "browse" });
             const gallery = document.getElementById("gallery");
             if (!gallery) return;
             const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
