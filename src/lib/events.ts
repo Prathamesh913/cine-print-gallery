@@ -1,11 +1,10 @@
-import { track } from "@vercel/analytics/react";
+import { captureEvent } from "./posthog";
 
 type EventProperties = Record<string, string | number | boolean | null>;
 
-/** Thin boundary around Vercel custom events; no-ops during SSR. */
+/** Thin boundary around product analytics; no-ops during SSR or without a key. */
 export function trackEvent(name: string, properties?: EventProperties): void {
-  if (typeof window === "undefined") return;
-  track(name, properties);
+  captureEvent(name, properties);
 }
 
 const LAST_VISIT_KEY = "cineprint:last_visit";

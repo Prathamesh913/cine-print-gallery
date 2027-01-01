@@ -18,6 +18,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { bind } from "cuelume";
 import { AuthProvider } from "@/lib/auth";
 import { trackVisit } from "@/lib/events";
+import { initPostHog } from "@/lib/posthog";
 import { CollectionStarterPrompt } from "@/components/CollectionStarterPrompt";
 import { PosterLightboxProvider } from "@/lib/poster-lightbox";
 
@@ -143,6 +144,7 @@ function RootComponent() {
 
   useEffect(() => {
     bind();
+    initPostHog();
     trackVisit();
   }, []);
 
