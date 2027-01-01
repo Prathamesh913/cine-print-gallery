@@ -3,6 +3,7 @@ import type { User, Auth } from "firebase/auth";
 import { toast } from "sonner";
 import { initializeAuthSession } from "./auth-initialization";
 import { trackEvent } from "./events";
+import { identifyUser, resetUser } from "./posthog";
 
 export type SignInResult =
   { ok: true } | { ok: false; code: string; message: string; redirecting?: boolean };
@@ -208,6 +209,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         await cachedSignInWithPopup!(firebaseAuth, provider);
+        const uid = firebaseAuth.currentUser?.uid;
+        if (uid) identifyUser(uid);
         trackEvent("login", { method: "google" });
         setSigningIn(false);
         return { ok: true };
@@ -260,6 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await ensureActions();
     if (firebaseAuth && cachedSignOut) {
       await cachedSignOut(firebaseAuth);
+      resetUser();
     }
   };
 
