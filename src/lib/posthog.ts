@@ -11,11 +11,16 @@ export function initPostHog(): void {
   const key = posthogKey();
   if (typeof window === "undefined" || initialized || !key) return;
   initialized = true;
+  // Default to the first-party /cp-relay rewrite in vercel.json so ad blockers
+  // filtering us.i.posthog.com cannot drop events. VITE_POSTHOG_HOST overrides it.
   const host =
-    ((import.meta.env.VITE_POSTHOG_HOST as string | undefined) ?? "").trim() ||
-    "https://us.i.posthog.com";
+    ((import.meta.env.VITE_POSTHOG_HOST as string | undefined) ?? "").trim() || "/cp-relay";
+  const uiHost = host.includes("eu.i.posthog.com")
+    ? "https://eu.posthog.com"
+    : "https://us.posthog.com";
   posthog.init(key, {
     api_host: host,
+    ui_host: uiHost,
     autocapture: false,
     capture_pageview: true,
     capture_pageleave: false,

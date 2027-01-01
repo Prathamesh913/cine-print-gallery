@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/cp-relay/static/:path*",
+      "destination": "https://us-assets.i.posthog.com/static/:path*"
+    },
+    {
+      "source": "/cp-relay/array/:path*",
+      "destination": "https://us-assets.i.posthog.com/array/:path*"
+    },
+    {
+      "source": "/cp-relay/:path*",
+      "destination": "https://us.i.posthog.com/:path*"
+    }
+  ]
+}

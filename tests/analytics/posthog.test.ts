@@ -43,7 +43,12 @@ describe("product analytics", () => {
     expect(init).toHaveBeenCalledTimes(1);
     expect(init).toHaveBeenCalledWith(
       "phc_test_key",
-      expect.objectContaining({ autocapture: false, capture_pageview: true }),
+      expect.objectContaining({
+        api_host: "/cp-relay",
+        ui_host: "https://us.posthog.com",
+        autocapture: false,
+        capture_pageview: true,
+      }),
     );
     expect(capture).toHaveBeenNthCalledWith(1, "pin", {
       total_pinned: 3,
